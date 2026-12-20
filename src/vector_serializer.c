@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <stdlib.h>
 #include <json.h>
 #include <strutils.h>
 #include "../include/matrixmath_serializer.h"
@@ -33,15 +34,15 @@ struct json *vector_serialize_to_json(struct vector *object) {
   if (jobject == NULL) {
     return NULL;
   }
-  long double *lvalue;
+  double *dvalue;
   struct json *jvalue;
   for (int i = 0; i < object->capacity; i++) {
-    lvalue = vector_getl(object, i);
-    if (lvalue == NULL) {
+    dvalue = vector_get(object, i);
+    if (dvalue == NULL) {
       json_destroy(jobject);
       return NULL;
     }
-    jvalue = json_number_string(*lvalue);
+    jvalue = json_number_string(*dvalue);
     if (jvalue == NULL) {
       json_destroy(jobject);
       return NULL;
@@ -116,10 +117,10 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject) {
     if (iterator->value == NULL) {
       continue;
     }
-    // Convert the number string into a long double value.
-    long double numeric_value = stold((char *)iterator->value);
-    // Add the long double value to the vector object.
-    vector_setl(vector_object, index, numeric_value);
+    // Convert the number string into a double value.
+    double numeric_value = strtod((char *)iterator->value, NULL);
+    // Add the double value to the vector object.
+    vector_set(vector_object, index, numeric_value);
     // Increment the index.
     index++;
   }

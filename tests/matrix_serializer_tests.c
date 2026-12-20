@@ -20,10 +20,10 @@ static int matrix_serialize_tests() {
   const int columns = 2;
   struct matrix *matrix_object = matrix_create(rows, columns);
   // Fill in the matrix.
-  matrix_setl(matrix_object, 0, 0, 0.0000000000045);
-  matrix_setl(matrix_object, 0, 1, 320.2519111111193);
-  matrix_setl(matrix_object, 1, 0, 4.634254238956);
-  matrix_setl(matrix_object, 1, 1, 83.5793259741265);
+  matrix_set(matrix_object, 0, 0, 0.0000000000045);
+  matrix_set(matrix_object, 0, 1, 320.2519111111193);
+  matrix_set(matrix_object, 1, 0, 4.634254238956);
+  matrix_set(matrix_object, 1, 1, 83.5793259741265);
   // Serialize the matrix.
   char *matrix_string = matrix_serialize(matrix_object);
   if (matrix_string == NULL) {
