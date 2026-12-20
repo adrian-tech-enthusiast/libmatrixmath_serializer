@@ -27,7 +27,10 @@ static int matrix_serialize_tests() {
   // Serialize the matrix.
   char *matrix_string = matrix_serialize(matrix_object);
   if (matrix_string == NULL) {
+    // A failed serialization cleans up and reports failure; falling through
+    // would use the destroyed matrix and destroy it a second time.
     matrix_destroy(matrix_object);
+    return EXIT_FAILURE;
   }
   // Print the matrix object and the serialized matrix string.
   printf("Serialized Matrix String: %s \n", matrix_string);
