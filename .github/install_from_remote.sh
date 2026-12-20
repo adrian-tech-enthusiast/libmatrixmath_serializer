@@ -19,13 +19,13 @@ install_dependencies_from_remote() {
    install_library_from_remote "adrian-tech-enthusiast" "libmatrixmath" "v2.0.0" "libmatrixmath.so" "matrixmath.h";
 
    # Install 'lstr' library dependency locally from remote(Github repo).
-   install_library_from_remote "adrian-tech-enthusiast" "libstr" "v1.1.0" "libstr.so" "strutils.h";
+   install_library_from_remote "adrian-tech-enthusiast" "libstr" "v2.1.0" "libstr.so" "strutils.h";
 
    # Install 'libjson' library dependency locally from remote(Github repo).
-   install_library_from_remote "adrian-tech-enthusiast" "libjson" "v1.1.0" "libjson.so" "json.h";
+   install_library_from_remote "adrian-tech-enthusiast" "libjson" "v1.1.2" "libjson.so" "json.h";
 
    # Install 'libfile' library dependency locally from remote(Github repo).
-   install_library_from_remote "adrian-tech-enthusiast" "libfile" "v1.0.1" "libfile.so" "filehelper.h";
+   install_library_from_remote "adrian-tech-enthusiast" "libfile" "v1.0.2" "libfile.so" "filehelper.h";
 }
 
 # Call the function.
