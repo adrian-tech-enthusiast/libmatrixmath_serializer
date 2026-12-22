@@ -1,50 +1,49 @@
 #!/bin/bash
 #
 # @file build.sh
-# @brief Script to build the main application and create libraries.
+# @brief Builds this library and runs its tests, or one of its other checks.
 #
-# This script sets up the environment and builds the main application executable
-# and the associated shared and static libraries. It uses helper functions defined
-# in helper.sh for various build-related tasks.
+# The build, the checks and the release are shared by the C libraries and live
+# in c-library-ci. This script fetches them at the commit below, once, and
+# hands over to them. .github/library.conf holds what is particular to this
+# library, and .github/deps.txt, if there is one, the libraries it needs.
 #
 # @usage
-# Run this script from the root of your project:
-#   ./build.sh;
-
-
-# Determine the directory of the script.
-SCRIPT_DIR=$(dirname "$(readlink -f "$0")");
-# Load helper functions
-source "$SCRIPT_DIR/helper.sh";
-
-# Specify the root path of the project.
-PROJECT_PATH=$(pwd);
-
-# Build 'matrixmath_serializer' project.
+#   .github/build.sh              # the library and its tests, into bin/
+#   .github/build.sh sanitizers   # or valgrind, or analyzer
 #
-# This function builds the 'matrixmath_serializer' project, including the main application and libraries.
-#
-# Arguments:
-#   $1 - Root path of the project.
-#
-# Usage:
-#   build_matrixmath_serializer_project "/path/to/project";
-build_matrixmath_serializer_project() {
-  # Project Settings.
-  local project_path="$1"; # Root path of the project.
-  local base_name='libmatrixmath_serializer';   # Base name for the project.
-  local test_dependencies='-lmatrixmath -ljson -lstr'; # Dependencies for tests (add as needed).
-  local library_dependencies='-lmatrixmath -ljson -lstr'; # Dependencies for library (add as needed).
-  local namespace=''; # The project namespace.
+# Environment:
+#   C_LIBRARY_CI_PATH  a local copy of c-library-ci to use instead
 
-  # Build the project.
-  build_project "$base_name" "$project_path" "$test_dependencies" "$library_dependencies" "$namespace";
-}
+COMMIT='0d3b53c2dfddfc9baf23d3ce506a5d915fc7d431';   # c-library-ci v1.0.0; the two workflows name the same one.
+REPOSITORY='https://github.com/adrian-tech-enthusiast/c-library-ci.git';
+FETCH_ATTEMPTS=3;   # The tries: a short network fault must not fail a job.
 
-# Ensure that library dependencies are installed on the local system.
-if ! [ -f /usr/local/lib/libmatrixmath.so ] || ! [ -f /usr/local/lib/libstr.so ] || ! [ -f /usr/local/lib/libjson.so ]; then
-  sudo "$SCRIPT_DIR/install_from_remote.sh";
-fi
+# Find this library's folder.
+script_path=$(readlink -f "$0");
+github_path=$(dirname "$script_path");
+PROJECT_PATH=$(dirname "$github_path");
 
-# Build 'matrixmath_serializer' project.
-build_matrixmath_serializer_project "$PROJECT_PATH";
+# Fetch the shared scripts, unless an earlier run did.
+shared_path=${C_LIBRARY_CI_PATH:-$PROJECT_PATH/build/c-library-ci/$COMMIT};
+if [ ! -d "$shared_path" ]; then
+  mkdir -p "$PROJECT_PATH/build/c-library-ci";
+  fetch_path=$(mktemp -d "$PROJECT_PATH/build/c-library-ci/fetch.XXXXXX");
+  git init --quiet "$fetch_path";
+  for ((attempt = 1; attempt <= FETCH_ATTEMPTS; attempt++)); do
+    git -C "$fetch_path" fetch --quiet --depth 1 "$REPOSITORY" "$COMMIT" && break;
+    sleep 5;
+  done;
+
+  # git checks what it fetched against the hash, so this is that commit.
+  git -C "$fetch_path" -c advice.detachedHead=false checkout --quiet "$COMMIT";
+  if [ $? -ne 0 ]; then
+    echo "Error: cannot fetch c-library-ci at $COMMIT." >&2;
+    rm -rf "$fetch_path";
+    exit 1;
+  fi;
+  # Another job may have put it there first; its copy is the same.
+  mv -T "$fetch_path" "$shared_path" 2> /dev/null || rm -rf "$fetch_path";
+fi;
+
+exec "$shared_path/scripts/run.sh" "$PROJECT_PATH" "$@";
