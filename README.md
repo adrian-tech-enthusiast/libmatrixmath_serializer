@@ -16,8 +16,9 @@ The Vector and Matrix Serializer Library is a C library designed to provide seri
 Before installing Lib Matrix Math Serializer, ensure you have the following libraries installed:
 
 1. [**Lib Matrix Math (libmatrixmath)**](https://github.com/adrian-tech-enthusiast/libmatrixmath?tab=readme-ov-file#installation) [v2.0.0](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v2.0.0) or later - Offers a robust collection of functions designed for efficient manipulation of vectors and matrices.
-2. [**Lib Strutils (libstr)**](https://github.com/adrian-tech-enthusiast/libstr?tab=readme-ov-file#installation) [v1.1.0](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v1.1.0) or later - Offers a robust collection of functions designed for efficient manipulation of character arrays.
-3. [**Lib JSON (libjson)**](https://github.com/adrian-tech-enthusiast/libjson?tab=readme-ov-file#installation) [v1.1.0](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v1.1.0) or later - Provides efficient JSON parsing, useful for encoding and decoding JSON objects.
+2. [**Lib Strutils (libstr)**](https://github.com/adrian-tech-enthusiast/libstr?tab=readme-ov-file#installation) [v2.1.0](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v2.1.0) or later - Offers a robust collection of functions designed for efficient manipulation of character arrays.
+3. [**Lib JSON (libjson)**](https://github.com/adrian-tech-enthusiast/libjson?tab=readme-ov-file#installation) [v1.1.2](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v1.1.2) or later - Provides efficient JSON parsing, useful for encoding and decoding JSON objects.
+4. [**Lib File (libfile)**](https://github.com/adrian-tech-enthusiast/libfile?tab=readme-ov-file#installation) [v1.0.2](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v1.0.2) or later - Reads and writes files; libjson needs it at run time.
 
 ### Getting Started
 
