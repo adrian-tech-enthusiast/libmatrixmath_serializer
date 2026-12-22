@@ -7,6 +7,6 @@
  * @return int
  *   The constant that represent the exit status.
  */
-int vector_serializer_tests();
+int vector_serializer_tests(void);
 
 #endif

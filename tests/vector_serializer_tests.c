@@ -5,6 +5,11 @@
 #include "../include/matrixmath_serializer.h"
 #include "vector_serializer_tests.h"
 
+// The longest malformed input below is 7 characters; the width is that plus the NUL terminator.
+#define MALFORMED_INPUT_WIDTH 8
+// The longest refused input below is 9 characters; the width is that plus the NUL terminator.
+#define REFUSAL_INPUT_WIDTH 10
+
 /**
  * The values a round trip must keep exactly, with their names.
  *
@@ -36,7 +41,7 @@ static const struct round_trip_row {
  * @return int
  *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
  */
-static int vector_serialize_tests() {
+static int vector_serialize_tests(void) {
   printf("------------ Vector Serialize Tests. ------------\n");
   // Create an vector of #20 elements.
   int capacity = 2;
@@ -67,10 +72,10 @@ static int vector_serialize_tests() {
  * @return int
  *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
  */
-static int vector_unserialize_tests() {
+static int vector_unserialize_tests(void) {
   printf("------------ Vector Un-Serialize Tests. ------------\n");
   // Define the vector string representation.
-  char *vector_string = "[\"0.0000000000045\",\"320.2519111111193\"]";
+  char vector_string[] = "[\"0.0000000000045\",\"320.2519111111193\"]";
   // Unserialize the vector string
   struct vector *vector_object = vector_unserialize(vector_string);
   if (vector_object == NULL) {
@@ -96,7 +101,7 @@ static int vector_unserialize_tests() {
  */
 static int vector_unserialize_malformed_tests(void) {
   printf("------------ Vector Malformed Un-Serialize Tests. ------------\n");
-  char *malformed_strings[] = {"[]", "null", "{\"a\":1}", "[null]"};
+  char malformed_strings[][MALFORMED_INPUT_WIDTH] = {"[]", "null", "{\"a\":1}", "[null]"};
   const int string_count = sizeof malformed_strings / sizeof malformed_strings[0];
   int status = EXIT_SUCCESS;
   for (int i = 0; i < string_count; i++) {
@@ -242,7 +247,7 @@ static int vector_round_trip_tests(void) {
  */
 static int vector_unserialize_number_tests(void) {
   printf("------------ Vector Un-Serialize Number Tests. ------------\n");
-  char *numbers_text = "[1,2]";
+  char numbers_text[] = "[1,2]";
   struct vector *vector_object = vector_unserialize(numbers_text);
   if (vector_object == NULL) {
     printf("FAIL: %s gives no vector.\n", numbers_text);
@@ -272,7 +277,7 @@ static int vector_unserialize_number_tests(void) {
  */
 static int vector_unserialize_v1_file_tests(void) {
   printf("------------ Vector Un-Serialize v1 File Tests. ------------\n");
-  char *vector_string = "[\"0.0000000000045\",\"320.2519111111193\"]";
+  char vector_string[] = "[\"0.0000000000045\",\"320.2519111111193\"]";
   struct vector *vector_object = vector_unserialize(vector_string);
   if (vector_object == NULL) {
     printf("FAIL: the v1 file gives no vector.\n");
@@ -303,8 +308,8 @@ static int vector_unserialize_v1_file_tests(void) {
  */
 static int vector_unserialize_refusal_tests(void) {
   printf("------------ Vector Un-Serialize Refusal Tests. ------------\n");
-  static const struct refusal_row {
-    char *text;
+  static struct refusal_row {
+    char text[REFUSAL_INPUT_WIDTH];
     const char *rule;
   } rows[] = {
     {"[null]", "a null member"},
@@ -458,7 +463,7 @@ static int vector_serialize_non_finite_tests(void) {
 /**
  * {@inheritdoc}
  */
-int vector_serializer_tests() {
+int vector_serializer_tests(void) {
   if (vector_serialize_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
