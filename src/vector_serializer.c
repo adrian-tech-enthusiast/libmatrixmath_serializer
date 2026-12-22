@@ -82,13 +82,11 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject) {
   }
   // Check if the data passed is a JSON array.
   if (jobject->type != JSON_array) {
-    json_destroy(jobject);
     return NULL;
   }
   // Check if the JSON array is empty.
   struct json *current = jobject->value;
   if (current == NULL) {
-    json_destroy(jobject);
     return NULL;
   }
   // Calculate the capacity of the vector.
@@ -101,13 +99,11 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject) {
   }
   // Verify if the array contains only numeric values (no null values).
   if (capacity == 0) {
-    json_destroy(jobject);
     return NULL;
   }
   // Create the vector.
   struct vector *vector_object = vector_create(capacity);
   if (vector_object == NULL) {
-    json_destroy(jobject);
     return NULL;
   }
   // Fill the vector.
@@ -141,15 +137,9 @@ struct vector *vector_unserialize(char *data) {
   if (jobject == NULL) {
     return NULL;
   }
-  // Unserialize the JSON object.
+  // The decoded object is only needed here, so it is freed whatever the result.
   struct vector *vector_object = vector_unserialize_from_json_object(jobject);
-  if (vector_object == NULL) {
-    json_destroy(jobject);
-    return NULL;
-  }
-  // Clean up JSON object after unserializing.
   json_destroy(jobject);
-  // Return the vector object.
   return vector_object;
 }
 
