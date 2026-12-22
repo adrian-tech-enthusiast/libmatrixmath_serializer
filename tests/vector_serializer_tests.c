@@ -63,177 +63,97 @@ static int vector_unserialize_tests() {
 }
 
 /**
- * Tests that unserializing a malformed JSON input returns NULL.
+ * Tests that malformed JSON gives NULL.
  *
- * The decoded object belongs to vector_unserialize(), which destroys it once on
- * every path: a function that destroyed it again would abort the process with a
- * double free on each of these inputs.
+ * vector_unserialize() owns the object it decodes, and frees it once. A second free
+ * aborts the process.
  *
  * @return int
  *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
  */
-static int vector_unserialize_malformed_tests() {
+static int vector_unserialize_malformed_tests(void) {
   printf("------------ Vector Malformed Un-Serialize Tests. ------------\n");
-  // An empty array holds no number to unserialize.
-  char *empty_array_string = "[]";
-  struct vector *empty_array_result = vector_unserialize(empty_array_string);
-  if (empty_array_result != NULL) {
-    vector_destroy(empty_array_result);
-    return EXIT_FAILURE;
+  char *malformed_strings[] = {"[]", "null", "{\"a\":1}", "[null]"};
+  const int string_count = sizeof malformed_strings / sizeof malformed_strings[0];
+  int status = EXIT_SUCCESS;
+  for (int i = 0; i < string_count; i++) {
+    struct vector *vector_object = vector_unserialize(malformed_strings[i]);
+    if (vector_object != NULL) {
+      printf("FAIL: %s gives a vector, expected NULL.\n", malformed_strings[i]);
+      vector_destroy(vector_object);
+      status = EXIT_FAILURE;
+    }
   }
-  // A null value is not a JSON array.
-  char *null_string = "null";
-  struct vector *null_result = vector_unserialize(null_string);
-  if (null_result != NULL) {
-    vector_destroy(null_result);
-    return EXIT_FAILURE;
+  return status;
+}
+
+/**
+ * Checks that a vector holds the 2 values of the child tests.
+ *
+ * @param const char *case_name
+ *   Where the vector comes from, for the message.
+ * @param struct vector *object
+ *   The vector, or NULL.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS when it does, EXIT_FAILURE otherwise.
+ */
+static int check_vector_values(const char *case_name, struct vector *object) {
+  const double expected_values[] = {1.5, 2.5};
+  for (int i = 0; i < 2; i++) {
+    double *value = vector_get(object, i);
+    if (value == NULL || *value != expected_values[i]) {
+      printf("FAIL: %s: the value %d isn't %.1f.\n", case_name, i, expected_values[i]);
+      return EXIT_FAILURE;
+    }
   }
-  // A JSON object is not a JSON array.
-  char *object_string = "{\"a\":1}";
-  struct vector *object_result = vector_unserialize(object_string);
-  if (object_result != NULL) {
-    vector_destroy(object_result);
-    return EXIT_FAILURE;
-  }
-  // Every malformed input returned NULL, as documented.
   return EXIT_SUCCESS;
 }
 
 /**
- * Tests that a failed unserialization leaves the parent JSON object intact.
+ * Tests the functions that read a vector from a key of a JSON object.
  *
- * The array under the key belongs to the decoded parent: a failed
- * unserialization must not free it, or the parent's single json_destroy() reads
- * and frees it again.
+ * The vector's array belongs to that object, which its caller frees once, here at
+ * the end. The array that can't be read comes first, so a function that frees it
+ * breaks the reads after it.
  *
  * @return int
  *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
  */
-static int vector_child_malformed_tests() {
-  printf("------------ Vector Child Malformed Un-Serialize Tests. ------------\n");
-  // Decode an object whose array holds no number.
-  char *child_string = "{\"v\":[null]}";
-  struct json *parent_object = json_decode(child_string);
-  if (parent_object == NULL) {
+static int vector_from_json_object_tests(void) {
+  printf("------------ Vector From JSON Object Tests. ------------\n");
+  struct json *parent = json_decode("{\"bad\":[null],\"good\":[\"1.5\",\"2.5\"]}");
+  if (parent == NULL) {
+    printf("FAIL: the JSON object isn't decoded.\n");
     return EXIT_FAILURE;
   }
-  // The unserialization of the child fails, and the parent must survive it.
-  const char *vector_key = "v";
-  struct vector *child_vector = vector_get_and_unserialize_from_json_object(vector_key, parent_object);
-  if (child_vector != NULL) {
-    vector_destroy(child_vector);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
+  // A value that no case expects: a write that is skipped or added to shows.
+  struct vector *destination = vector_create_with_value(2, 99.0);
+  int status = EXIT_SUCCESS;
+
+  // The array without numbers gives nothing, and the destination stays.
+  struct vector *bad_vector = vector_get_and_unserialize_from_json_object("bad", parent);
+  int bad_status = vector_set_from_json_object(destination, "bad", parent);
+  if (bad_vector != NULL || bad_status != 1) {
+    printf("FAIL: the array without numbers is accepted.\n");
+    status = EXIT_FAILURE;
   }
-  // The set path reaches the same unserialization and must fail the same way.
-  const int capacity = 2;
-  struct vector *destination = vector_create(capacity);
-  if (destination == NULL) {
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
+
+  // The other one gives its values, in a new vector and in the destination.
+  struct vector *good_vector = vector_get_and_unserialize_from_json_object("good", parent);
+  int good_status = vector_set_from_json_object(destination, "good", parent);
+  int new_vector_status = check_vector_values("the new vector", good_vector);
+  int destination_status = check_vector_values("the destination", destination);
+  if (good_status != 0 || new_vector_status != EXIT_SUCCESS || destination_status != EXIT_SUCCESS) {
+    printf("FAIL: the array with numbers isn't read.\n");
+    status = EXIT_FAILURE;
   }
-  int set_status = vector_set_from_json_object(destination, vector_key, parent_object);
-  if (set_status != 1) {
-    vector_destroy(destination);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Clear the used memory: the caller's single json_destroy() frees the parent.
+
+  vector_destroy(bad_vector);
+  vector_destroy(good_vector);
   vector_destroy(destination);
-  json_destroy(parent_object);
-  return EXIT_SUCCESS;
-}
-
-/**
- * Tests that a valid JSON object unserializes, and the caller frees it once.
- *
- * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
- */
-static int vector_child_valid_tests() {
-  printf("------------ Vector Child Un-Serialize Tests. ------------\n");
-  // Decode an object whose array holds two numbers.
-  char *child_string = "{\"v\":[\"1.5\",\"2.5\"]}";
-  struct json *parent_object = json_decode(child_string);
-  if (parent_object == NULL) {
-    return EXIT_FAILURE;
-  }
-  // Unserialize the vector under the key.
-  const char *vector_key = "v";
-  struct vector *child_vector = vector_get_and_unserialize_from_json_object(vector_key, parent_object);
-  if (child_vector == NULL) {
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Read the unserialized values.
-  double *first_value = vector_get(child_vector, 0);
-  double *second_value = vector_get(child_vector, 1);
-  if (first_value == NULL || second_value == NULL) {
-    vector_destroy(child_vector);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Check the unserialized values.
-  if (*first_value != 1.5 || *second_value != 2.5) {
-    vector_destroy(child_vector);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Clear the used memory: the caller's single json_destroy() frees the parent.
-  vector_destroy(child_vector);
-  json_destroy(parent_object);
-  return EXIT_SUCCESS;
-}
-
-/**
- * Tests that the set path writes the unserialized values over the destination.
- *
- * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
- */
-static int vector_set_from_json_object_tests() {
-  printf("------------ Vector Set From JSON Object Tests. ------------\n");
-  // Decode an object whose array holds two numbers.
-  char *child_string = "{\"v\":[\"1.5\",\"2.5\"]}";
-  struct json *parent_object = json_decode(child_string);
-  if (parent_object == NULL) {
-    return EXIT_FAILURE;
-  }
-  // Create the destination filled with a value no expected result holds, so a
-  // skipped or accumulated write is seen.
-  const int capacity = 2;
-  const double sentinel_value = 99.0;
-  struct vector *destination = vector_create_with_value(capacity, sentinel_value);
-  if (destination == NULL) {
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Set the unserialized vector into the destination.
-  const char *vector_key = "v";
-  int set_status = vector_set_from_json_object(destination, vector_key, parent_object);
-  if (set_status != 0) {
-    vector_destroy(destination);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Read the destination values.
-  double *first_value = vector_get(destination, 0);
-  double *second_value = vector_get(destination, 1);
-  if (first_value == NULL || second_value == NULL) {
-    vector_destroy(destination);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Check the destination values: the unserialized ones, not the sentinel.
-  if (*first_value != 1.5 || *second_value != 2.5) {
-    vector_destroy(destination);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Clear the used memory: the caller's single json_destroy() frees the parent.
-  vector_destroy(destination);
-  json_destroy(parent_object);
-  return EXIT_SUCCESS;
+  json_destroy(parent);
+  return status;
 }
 
 /**
@@ -249,13 +169,7 @@ int vector_serializer_tests() {
   if (vector_unserialize_malformed_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
-  if (vector_child_malformed_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_child_valid_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_set_from_json_object_tests() == EXIT_FAILURE) {
+  if (vector_from_json_object_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   return EXIT_SUCCESS;

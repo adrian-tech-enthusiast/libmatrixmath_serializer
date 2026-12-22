@@ -87,7 +87,8 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject);
  *
  * @return struct vector*
  *   Pointer to the unserialized vector, or NULL when the key is not found, its
- *   value is not a JSON array, or the array holds no numbers.
+ *   value is not a JSON array, the array holds no numbers, or the vector cannot be
+ *   created.
  */
 struct vector *vector_get_and_unserialize_from_json_object(const char *key, struct json *json_object);
 
@@ -200,7 +201,8 @@ struct matrix *matrix_unserialize_from_json_object(struct json *jobject);
  *
  * @return struct matrix*
  *   Pointer to the unserialized matrix, or NULL when the key is not found, its
- *   value is not a JSON array, or the array holds no numbers.
+ *   value is not a JSON array, the array holds no numbers, or the matrix cannot be
+ *   created.
  */
 struct matrix *matrix_get_and_unserialize_from_json_object(const char *key, struct json *json_object);
 

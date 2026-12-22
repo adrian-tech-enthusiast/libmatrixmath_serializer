@@ -137,15 +137,9 @@ struct vector *vector_unserialize(char *data) {
   if (jobject == NULL) {
     return NULL;
   }
-  // Unserialize the JSON object.
+  // The decoded object is only needed here, so it is freed whatever the result.
   struct vector *vector_object = vector_unserialize_from_json_object(jobject);
-  if (vector_object == NULL) {
-    json_destroy(jobject);
-    return NULL;
-  }
-  // Clean up JSON object after unserializing.
   json_destroy(jobject);
-  // Return the vector object.
   return vector_object;
 }
 

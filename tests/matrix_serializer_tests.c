@@ -70,206 +70,99 @@ static int matrix_unserialize_tests() {
 }
 
 /**
- * Tests that unserializing a malformed JSON input returns NULL.
+ * Tests that malformed JSON gives NULL.
  *
- * The decoded object belongs to matrix_unserialize(), which destroys it once on
- * every path: a function that destroyed it again would abort the process with a
- * double free on each of these inputs.
+ * matrix_unserialize() owns the object it decodes, and frees it once. A second free
+ * aborts the process.
  *
  * @return int
  *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
  */
-static int matrix_unserialize_malformed_tests() {
+static int matrix_unserialize_malformed_tests(void) {
   printf("------------ Matrix Malformed Un-Serialize Tests. ------------\n");
-  // An empty array holds no row to unserialize.
-  char *empty_array_string = "[]";
-  struct matrix *empty_array_result = matrix_unserialize(empty_array_string);
-  if (empty_array_result != NULL) {
-    matrix_destroy(empty_array_result);
-    return EXIT_FAILURE;
+  char *malformed_strings[] = {"[]", "null", "{\"a\":1}", "[null]", "[[null]]"};
+  const int string_count = sizeof malformed_strings / sizeof malformed_strings[0];
+  int status = EXIT_SUCCESS;
+  for (int i = 0; i < string_count; i++) {
+    struct matrix *matrix_object = matrix_unserialize(malformed_strings[i]);
+    if (matrix_object != NULL) {
+      printf("FAIL: %s gives a matrix, expected NULL.\n", malformed_strings[i]);
+      matrix_destroy(matrix_object);
+      status = EXIT_FAILURE;
+    }
   }
-  // A null value is not a JSON array.
-  char *null_string = "null";
-  struct matrix *null_result = matrix_unserialize(null_string);
-  if (null_result != NULL) {
-    matrix_destroy(null_result);
-    return EXIT_FAILURE;
-  }
-  // A JSON object is not a JSON array.
-  char *object_string = "{\"a\":1}";
-  struct matrix *object_result = matrix_unserialize(object_string);
-  if (object_result != NULL) {
-    matrix_destroy(object_result);
-    return EXIT_FAILURE;
-  }
-  // Every malformed input returned NULL, as documented.
-  return EXIT_SUCCESS;
+  return status;
 }
 
 /**
- * Tests that a failed unserialization leaves the parent JSON object intact.
+ * Checks that a matrix holds the 4 values of the child tests.
  *
- * The array under the key belongs to the decoded parent: a failed
- * unserialization must not free it, or the parent's single json_destroy() reads
- * and frees it again.
+ * @param const char *case_name
+ *   Where the matrix comes from, for the message.
+ * @param struct matrix *object
+ *   The matrix, or NULL.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   Returns EXIT_SUCCESS when it does, EXIT_FAILURE otherwise.
  */
-static int matrix_child_malformed_tests() {
-  printf("------------ Matrix Child Malformed Un-Serialize Tests. ------------\n");
-  // Decode an object whose array holds no row.
-  char *child_string = "{\"v\":[null]}";
-  struct json *parent_object = json_decode(child_string);
-  if (parent_object == NULL) {
-    return EXIT_FAILURE;
-  }
-  // The unserialization of the child fails, and the parent must survive it.
-  const char *matrix_key = "v";
-  struct matrix *child_matrix = matrix_get_and_unserialize_from_json_object(matrix_key, parent_object);
-  if (child_matrix != NULL) {
-    matrix_destroy(child_matrix);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // The set path reaches the same unserialization and must fail the same way.
-  const int rows = 2;
+static int check_matrix_values(const char *case_name, struct matrix *object) {
+  const double expected_values[] = {1.5, 2.5, 3.5, 4.5};
   const int columns = 2;
-  struct matrix *destination = matrix_create(rows, columns);
-  if (destination == NULL) {
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
+  for (int i = 0; i < 4; i++) {
+    double *value = matrix_get(object, i / columns, i % columns);
+    if (value == NULL || *value != expected_values[i]) {
+      printf("FAIL: %s: the value %d isn't %.1f.\n", case_name, i, expected_values[i]);
+      return EXIT_FAILURE;
+    }
   }
-  int set_status = matrix_set_from_json_object(destination, matrix_key, parent_object);
-  if (set_status != 1) {
-    matrix_destroy(destination);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Clear the used memory: the caller's single json_destroy() frees the parent.
-  matrix_destroy(destination);
-  json_destroy(parent_object);
   return EXIT_SUCCESS;
 }
 
 /**
- * Tests that a valid JSON object unserializes, and the caller frees it once.
+ * Tests the functions that read a matrix from a key of a JSON object.
+ *
+ * The matrix's array belongs to that object, which its caller frees once, here at
+ * the end. The array that can't be read comes first, so a function that frees it
+ * breaks the reads after it.
  *
  * @return int
  *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
  */
-static int matrix_child_valid_tests() {
-  printf("------------ Matrix Child Un-Serialize Tests. ------------\n");
-  // Decode an object whose array holds two rows of two numbers.
-  char *child_string = "{\"v\":[[\"1.5\",\"2.5\"],[\"3.5\",\"4.5\"]]}";
-  struct json *parent_object = json_decode(child_string);
-  if (parent_object == NULL) {
+static int matrix_from_json_object_tests(void) {
+  printf("------------ Matrix From JSON Object Tests. ------------\n");
+  struct json *parent = json_decode("{\"bad\":[[null]],\"good\":[[\"1.5\",\"2.5\"],[\"3.5\",\"4.5\"]]}");
+  if (parent == NULL) {
+    printf("FAIL: the JSON object isn't decoded.\n");
     return EXIT_FAILURE;
   }
-  // Unserialize the matrix under the key.
-  const char *matrix_key = "v";
-  struct matrix *child_matrix = matrix_get_and_unserialize_from_json_object(matrix_key, parent_object);
-  if (child_matrix == NULL) {
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Read the unserialized values.
-  double *first_value = matrix_get(child_matrix, 0, 0);
-  double *second_value = matrix_get(child_matrix, 0, 1);
-  double *third_value = matrix_get(child_matrix, 1, 0);
-  double *fourth_value = matrix_get(child_matrix, 1, 1);
-  if (first_value == NULL || second_value == NULL) {
-    matrix_destroy(child_matrix);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  if (third_value == NULL || fourth_value == NULL) {
-    matrix_destroy(child_matrix);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Check the unserialized values.
-  if (*first_value != 1.5 || *second_value != 2.5) {
-    matrix_destroy(child_matrix);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  if (*third_value != 3.5 || *fourth_value != 4.5) {
-    matrix_destroy(child_matrix);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Clear the used memory: the caller's single json_destroy() frees the parent.
-  matrix_destroy(child_matrix);
-  json_destroy(parent_object);
-  return EXIT_SUCCESS;
-}
+  // A value that no case expects: a write that is skipped or added to shows.
+  struct matrix *destination = matrix_create(2, 2);
+  matrix_fill(destination, 99.0);
+  int status = EXIT_SUCCESS;
 
-/**
- * Tests that the set path writes the unserialized values over the destination.
- *
- * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
- */
-static int matrix_set_from_json_object_tests() {
-  printf("------------ Matrix Set From JSON Object Tests. ------------\n");
-  // Decode an object whose array holds two rows of two numbers.
-  char *child_string = "{\"v\":[[\"1.5\",\"2.5\"],[\"3.5\",\"4.5\"]]}";
-  struct json *parent_object = json_decode(child_string);
-  if (parent_object == NULL) {
-    return EXIT_FAILURE;
+  // The array without numbers gives nothing, and the destination stays.
+  struct matrix *bad_matrix = matrix_get_and_unserialize_from_json_object("bad", parent);
+  int bad_status = matrix_set_from_json_object(destination, "bad", parent);
+  if (bad_matrix != NULL || bad_status != 1) {
+    printf("FAIL: the array without numbers is accepted.\n");
+    status = EXIT_FAILURE;
   }
-  // Create the destination.
-  const int rows = 2;
-  const int columns = 2;
-  struct matrix *destination = matrix_create(rows, columns);
-  if (destination == NULL) {
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
+
+  // The other one gives its values, in a new matrix and in the destination.
+  struct matrix *good_matrix = matrix_get_and_unserialize_from_json_object("good", parent);
+  int good_status = matrix_set_from_json_object(destination, "good", parent);
+  int new_matrix_status = check_matrix_values("the new matrix", good_matrix);
+  int destination_status = check_matrix_values("the destination", destination);
+  if (good_status != 0 || new_matrix_status != EXIT_SUCCESS || destination_status != EXIT_SUCCESS) {
+    printf("FAIL: the array with numbers isn't read.\n");
+    status = EXIT_FAILURE;
   }
-  // Fill the destination with a value no expected result holds, so a skipped or
-  // accumulated write is seen; the fill only fails on a missing matrix, which
-  // the create above rules out.
-  const double sentinel_value = 99.0;
-  matrix_fill(destination, sentinel_value);
-  // Set the unserialized matrix into the destination.
-  const char *matrix_key = "v";
-  int set_status = matrix_set_from_json_object(destination, matrix_key, parent_object);
-  if (set_status != 0) {
-    matrix_destroy(destination);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Read the destination values.
-  double *first_value = matrix_get(destination, 0, 0);
-  double *second_value = matrix_get(destination, 0, 1);
-  double *third_value = matrix_get(destination, 1, 0);
-  double *fourth_value = matrix_get(destination, 1, 1);
-  if (first_value == NULL || second_value == NULL) {
-    matrix_destroy(destination);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  if (third_value == NULL || fourth_value == NULL) {
-    matrix_destroy(destination);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Check the destination values: the unserialized ones, not the sentinel.
-  if (*first_value != 1.5 || *second_value != 2.5) {
-    matrix_destroy(destination);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  if (*third_value != 3.5 || *fourth_value != 4.5) {
-    matrix_destroy(destination);
-    json_destroy(parent_object);
-    return EXIT_FAILURE;
-  }
-  // Clear the used memory: the caller's single json_destroy() frees the parent.
+
+  matrix_destroy(bad_matrix);
+  matrix_destroy(good_matrix);
   matrix_destroy(destination);
-  json_destroy(parent_object);
-  return EXIT_SUCCESS;
+  json_destroy(parent);
+  return status;
 }
 
 /**
@@ -285,13 +178,7 @@ int matrix_serializer_tests() {
   if (matrix_unserialize_malformed_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
-  if (matrix_child_malformed_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (matrix_child_valid_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (matrix_set_from_json_object_tests() == EXIT_FAILURE) {
+  if (matrix_from_json_object_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   return EXIT_SUCCESS;
