@@ -1,5 +1,5 @@
-#ifndef MATRIX_SERIALIZER_TESTS_H
-#define MATRIX_SERIALIZER_TESTS_H
+#ifndef MATRIX_SERIALIZER_UNIT_TESTS_H
+#define MATRIX_SERIALIZER_UNIT_TESTS_H
 
 /**
  * Matrixs serializer tests function.
@@ -9,4 +9,4 @@
  */
 int matrix_serializer_tests(void);
 
-#endif
+#endif // MATRIX_SERIALIZER_UNIT_TESTS_H

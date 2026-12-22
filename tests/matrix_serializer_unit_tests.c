@@ -3,7 +3,7 @@
 #include <math.h>
 #include <float.h>
 #include "../include/matrixmath_serializer.h"
-#include "matrix_serializer_tests.h"
+#include "matrix_serializer_unit_tests.h"
 
 // The longest malformed input below is 8 characters; the width is that plus the NUL terminator.
 #define MALFORMED_INPUT_WIDTH 9
@@ -419,9 +419,7 @@ static int matrix_serialize_non_finite_tests(void) {
   return status;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int matrix_serializer_tests(void) {
   if (matrix_serialize_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;

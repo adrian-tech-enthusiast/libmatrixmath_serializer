@@ -1,5 +1,5 @@
-#ifndef VECTOR_SERIALIZER_H
-#define VECTOR_SERIALIZER_H
+#ifndef MATRIXMATH_SERIALIZER_H
+#define MATRIXMATH_SERIALIZER_H
 
 #include <matrixmath.h>
 #include <json.h>
@@ -58,7 +58,7 @@ struct json *vector_serialize_to_json_object(const char *key, struct vector *obj
  * Each element is a JSON number, or a string that is one finite number, such as
  * ["1.5","2"], which is how version 1 of this library wrote it.
  *
- * @param char* data
+ * @param char *data
  *   The serialized string.
  *
  * @return struct vector*
@@ -123,11 +123,6 @@ struct vector *vector_get_and_unserialize_from_json_object(const char *key, stru
  */
 int vector_set_from_json_object(struct vector *destination, const char *key, struct json *json_object);
 
-#endif // VECTOR_SERIALIZER_H
-
-#ifndef MATRIX_SERIALIZER_H
-#define MATRIX_SERIALIZER_H
-
 /**
  * Generates a string representation of the given Matrix object.
  *
@@ -182,7 +177,7 @@ struct json *matrix_serialize_to_json_object(const char *key, struct matrix *obj
  * Each element is a JSON number, or a string that is one finite number, such as
  * [["1.5","2"]], which is how version 1 of this library wrote it.
  *
- * @param char* data
+ * @param char *data
  *   The serialized string.
  *
  * @return struct matrix*
@@ -248,4 +243,4 @@ struct matrix *matrix_get_and_unserialize_from_json_object(const char *key, stru
  */
 int matrix_set_from_json_object(struct matrix *destination, const char *key, struct json *json_object);
 
-#endif // MATRIX_SERIALIZER_H
+#endif // MATRIXMATH_SERIALIZER_H

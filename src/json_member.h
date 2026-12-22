@@ -25,4 +25,4 @@
  */
 int json_member_to_double(struct json *member, double *value);
 
-#endif /* JSON_MEMBER_H */
+#endif // JSON_MEMBER_H
