@@ -6,6 +6,8 @@ The Vector and Matrix Serializer Library is a C library designed to provide seri
 
 - **Vector Serialization**: Convert vector objects to and from string representations.
 - **Matrix Serialization**: Convert matrix objects to and from string representations.
+- **Exact numbers**: Each element is written as a JSON number with every digit it needs, so it reads back the same. Files written by version 1, which held strings with 13 decimals, still load.
+- **Wrong input is refused**: A member that isn't a finite number, or a row of another length, makes the whole call return NULL. So does writing a NaN or an infinity, which JSON doesn't have.
 - **Ease of Use**: : Simple API for integrating serialization functionality into your projects.
 - **Documentation**: Comprehensive documentation and examples are provided to help you get started quickly and easily.
 - **Compatibility**: Depends on the [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath) library for mathematical operations on vectors and matrices.

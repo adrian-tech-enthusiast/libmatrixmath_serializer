@@ -334,6 +334,73 @@ static int vector_unserialize_refusal_tests(void) {
 }
 
 /**
+ * Checks that an array holding the given member gives no vector.
+ *
+ * @param const char *case_name
+ *   What is wrong with the member, for the failure message.
+ * @param struct json *member
+ *   The member. The array takes it, and is destroyed here.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS when the array is refused, EXIT_FAILURE otherwise.
+ */
+static int check_member_is_refused(const char *case_name, struct json *member) {
+  struct json *members = json_array();
+  if (members == NULL || member == NULL) {
+    printf("FAIL: %s: the array is not created.\n", case_name);
+    json_destroy(members);
+    json_destroy(member);
+    return EXIT_FAILURE;
+  }
+  json_push(members, member);
+  struct vector *vector_object = vector_unserialize_from_json_object(members);
+  json_destroy(members);
+  if (vector_object != NULL) {
+    printf("FAIL: %s gives a vector, expected NULL.\n", case_name);
+    vector_destroy(vector_object);
+    return EXIT_FAILURE;
+  }
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Tests the members that only a tree built in memory can hold.
+ *
+ * A decoded text has no number that is a NaN or an infinity, and no number
+ * or string without a value.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ */
+static int vector_unserialize_built_tree_tests(void) {
+  printf("------------ Vector Un-Serialize Built Tree Tests. ------------\n");
+  struct json *not_a_number = json_number(1.0);
+  struct json *infinite = json_number(1.0);
+  struct json *empty_number = json_number(1.0);
+  struct json *empty_string = json_string("1");
+  if (not_a_number != NULL) {
+    *(double *)not_a_number->value = NAN;
+  }
+  if (infinite != NULL) {
+    *(double *)infinite->value = INFINITY;
+  }
+  if (empty_number != NULL) {
+    free(empty_number->value);
+    empty_number->value = NULL;
+  }
+  if (empty_string != NULL) {
+    free(empty_string->value);
+    empty_string->value = NULL;
+  }
+  // Every check runs: each one destroys its member.
+  int failures = check_member_is_refused("a number that is a NaN", not_a_number);
+  failures += check_member_is_refused("a number that is an infinity", infinite);
+  failures += check_member_is_refused("a number without a value", empty_number);
+  failures += check_member_is_refused("a string without a value", empty_string);
+  return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
+/**
  * Tests that a non-finite element cannot be written.
  *
  * JSON has no NaN or infinity (RFC 8259, section 6): no serialize entry
@@ -414,6 +481,9 @@ int vector_serializer_tests() {
     return EXIT_FAILURE;
   }
   if (vector_unserialize_refusal_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (vector_unserialize_built_tree_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   if (vector_serialize_non_finite_tests() == EXIT_FAILURE) {

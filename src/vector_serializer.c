@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <math.h>
 #include <json.h>
-#include <strutils.h>
 #include "../include/matrixmath_serializer.h"
 #include "json_member.h"
 

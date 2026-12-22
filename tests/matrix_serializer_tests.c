@@ -246,23 +246,28 @@ static int matrix_round_trip_tests(void) {
  * Tests that a hand-written JSON matrix of numbers reads as numbers.
  *
  * A decoded JSON number holds a double, not a string; reading it as a
- * string gave 0 for every element.
+ * string gave 0 for every element. The matrix isn't square, so that rows
+ * and columns can't take each other's place.
  *
  * @return int
  *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
  */
 static int matrix_unserialize_number_tests(void) {
   printf("------------ Matrix Un-Serialize Number Tests. ------------\n");
-  char *numbers_text = "[[1,2],[3,4]]";
+  char *numbers_text = "[[1,2,3],[4,5,6]]";
   struct matrix *matrix_object = matrix_unserialize(numbers_text);
   if (matrix_object == NULL) {
     printf("FAIL: %s gives no matrix.\n", numbers_text);
     return EXIT_FAILURE;
   }
-  const double expected_values[] = {1.0, 2.0, 3.0, 4.0};
-  const int columns = 2;
+  const double expected_values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+  const int columns = 3;
   int status = EXIT_SUCCESS;
-  for (int i = 0; i < 4; i++) {
+  if (matrix_object->rows != 2 || matrix_object->columns != columns) {
+    printf("FAIL: %s gives %d rows and %d columns.\n", numbers_text, matrix_object->rows, matrix_object->columns);
+    status = EXIT_FAILURE;
+  }
+  for (int i = 0; i < 6; i++) {
     double *value = matrix_get(matrix_object, i / columns, i % columns);
     if (value == NULL || *value != expected_values[i]) {
       printf("FAIL: %s does not read %d as a number.\n", numbers_text, i);
@@ -334,7 +339,9 @@ static int matrix_unserialize_refusal_tests(void) {
     {"[[\"nan\"]]", "a non-finite value written as a string"},
     {"[[\"inf\"]]", "a non-finite value written as an infinity"},
     {"[[\"1e999\"]]", "a string that overflows a double"},
-    {"[[\"1\",\"2\"],[\"3\"]]", "rows of different widths"},
+    {"[[\"1\",\"2\"],[\"3\"]]", "a second row that is shorter"},
+    {"[[\"1\"],[\"2\",\"3\"]]", "a second row that is longer"},
+    {"[[1,2],[]]", "a second row that is empty"},
     {"[\"\"]", "a string where a row belongs"},
     {"[true]", "a boolean where a row belongs"},
     {"[1]", "a number where a row belongs"},
