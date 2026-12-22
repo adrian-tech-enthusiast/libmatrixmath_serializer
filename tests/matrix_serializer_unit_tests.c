@@ -5,9 +5,13 @@
 #include "../include/matrixmath_serializer.h"
 #include "matrix_serializer_unit_tests.h"
 
-// The longest malformed input below is 8 characters; the width is that plus the NUL terminator.
+/**
+ * The longest malformed input below is 8 characters; the width is that plus the NUL terminator.
+ */
 #define MALFORMED_INPUT_WIDTH 9
-// The longest refused input below is 17 characters; the width is that plus the NUL terminator.
+/**
+ * The longest refused input below is 17 characters; the width is that plus the NUL terminator.
+ */
 #define REFUSAL_INPUT_WIDTH 18
 
 /**
@@ -16,8 +20,25 @@
  * sign_matters is 1 for -0.0, whose sign a plain == does not show.
  */
 static const struct round_trip_row {
+  /**
+   * The value that is saved and read back.
+   *
+   * @var double value.
+   */
   double value;
+
+  /**
+   * The value's name, for the test's output.
+   *
+   * @var const char *name.
+   */
   const char *name;
+
+  /**
+   * 1 for -0.0, whose sign a plain == does not show; otherwise 0.
+   *
+   * @var int sign_matters.
+   */
   int sign_matters;
 } round_trip_rows[] = {
   {0.1, "0.1", 0},
