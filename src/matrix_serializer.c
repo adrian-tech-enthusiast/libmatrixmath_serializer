@@ -5,9 +5,7 @@
 #include "../include/matrixmath_serializer.h"
 #include "json_member.h"
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 char *matrix_serialize(struct matrix *object) {
   // Generates a JSON representation of the given Matrix object.
   struct json *jobject = matrix_serialize_to_json(object);
@@ -22,9 +20,7 @@ char *matrix_serialize(struct matrix *object) {
   return json_string;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct json *matrix_serialize_to_json(struct matrix *object) {
   // Check if NULL matrix object passed for serialization.
   if (object == NULL) {
@@ -73,9 +69,7 @@ struct json *matrix_serialize_to_json(struct matrix *object) {
   return jobject;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct json *matrix_serialize_to_json_object(const char *key, struct matrix *object) {
   // Serialize the matrix to JSON.
   struct json *jmatrix = matrix_serialize_to_json(object);
@@ -178,9 +172,7 @@ static int matrix_fill_from_json(struct json *rows, struct matrix *object) {
   return 0;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct matrix *matrix_unserialize_from_json_object(struct json *jobject) {
   // Validates the input.
   if (jobject == NULL) {
@@ -218,9 +210,7 @@ struct matrix *matrix_unserialize_from_json_object(struct json *jobject) {
   return matrix_object;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct matrix *matrix_unserialize(char *data) {
   // Check if NULL JSON data passed for unserialization.
   if (data == NULL) {
@@ -237,9 +227,7 @@ struct matrix *matrix_unserialize(char *data) {
   return matrix_object;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct matrix *matrix_get_and_unserialize_from_json_object(const char *key, struct json *json_object) {
   // Get the JSON array associated with the key.
   struct json *json_array = json_get_array(json_object, key);
@@ -250,9 +238,7 @@ struct matrix *matrix_get_and_unserialize_from_json_object(const char *key, stru
   return matrix_unserialize_from_json_object(json_array);
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int matrix_set_from_json_object(struct matrix *destination, const char *key, struct json *json_object) {
   // Retrieve and unserialize the matrix from the JSON object.
   struct matrix *source = matrix_get_and_unserialize_from_json_object(key, json_object);

@@ -5,9 +5,7 @@
 #include "../include/matrixmath_serializer.h"
 #include "json_member.h"
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 char *vector_serialize(struct vector *object) {
   // Generates a JSON representation of the given Vector object.
   struct json *jobject = vector_serialize_to_json(object);
@@ -22,9 +20,7 @@ char *vector_serialize(struct vector *object) {
   return jstring;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct json *vector_serialize_to_json(struct vector *object) {
   // Check if NULL vector object passed for serialization.
   if (object == NULL) {
@@ -61,9 +57,7 @@ struct json *vector_serialize_to_json(struct vector *object) {
   return jobject;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct json *vector_serialize_to_json_object(const char *key, struct vector *object) {
   // Serialize the vector to JSON.
   struct json *jvector = vector_serialize_to_json(object);
@@ -80,9 +74,7 @@ struct json *vector_serialize_to_json_object(const char *key, struct vector *obj
   return jobject;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct vector *vector_unserialize_from_json_object(struct json *jobject) {
   // Validates the input.
   if (jobject == NULL) {
@@ -127,9 +119,7 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject) {
   return vector_object;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct vector *vector_unserialize(char *data) {
   // Check if NULL JSON data passed for unserialization.
   if (data == NULL) {
@@ -146,9 +136,7 @@ struct vector *vector_unserialize(char *data) {
   return vector_object;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct vector *vector_get_and_unserialize_from_json_object(const char *key, struct json *json_object) {
   // Get the JSON array associated with the key.
   struct json *json_array = json_get_array(json_object, key);
@@ -159,9 +147,7 @@ struct vector *vector_get_and_unserialize_from_json_object(const char *key, stru
   return vector_unserialize_from_json_object(json_array);
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int vector_set_from_json_object(struct vector *destination, const char *key, struct json *json_object) {
   // Retrieve and unserialize the vector from the JSON object.
   struct vector *source = vector_get_and_unserialize_from_json_object(key, json_object);

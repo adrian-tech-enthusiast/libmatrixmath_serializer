@@ -90,9 +90,7 @@ static int json_string_member_to_double(struct json *member, double *value) {
   return 0;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int json_member_to_double(struct json *member, double *value) {
   // Validate the pointers at the entry.
   if (member == NULL || value == NULL) {

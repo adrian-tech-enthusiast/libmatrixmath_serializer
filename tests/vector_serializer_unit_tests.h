@@ -1,5 +1,5 @@
-#ifndef VECTOR_SERIALIZER_TESTS_H
-#define VECTOR_SERIALIZER_TESTS_H
+#ifndef VECTOR_SERIALIZER_UNIT_TESTS_H
+#define VECTOR_SERIALIZER_UNIT_TESTS_H
 
 /**
  * Vectors serializer tests function.
@@ -9,4 +9,4 @@
  */
 int vector_serializer_tests(void);
 
-#endif
+#endif // VECTOR_SERIALIZER_UNIT_TESTS_H
