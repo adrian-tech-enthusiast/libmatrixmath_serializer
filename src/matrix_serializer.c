@@ -1,8 +1,9 @@
 #include <stddef.h>
 #include <stdlib.h>
+#include <math.h>
 #include <json.h>
-#include <strutils.h>
 #include "../include/matrixmath_serializer.h"
+#include "json_member.h"
 
 /**
  * {@inheritdoc}
@@ -45,7 +46,20 @@ struct json *matrix_serialize_to_json(struct matrix *object) {
     }
     for (int k = 0; k < object->columns; k++) {
       dvalue = matrix_get(object, j, k);
-      jvalue = json_number_string(*dvalue);
+      if (dvalue == NULL) {
+        json_destroy(row_items);
+        json_destroy(jobject);
+        return NULL;
+      }
+      // JSON has no NaN or infinity (RFC 8259, section 6): a non-finite
+      // element cannot be written, and the call fails.
+      if (isfinite(*dvalue) == 0) {
+        json_destroy(row_items);
+        json_destroy(jobject);
+        return NULL;
+      }
+      // Write the element as a JSON number, with every digit it needs.
+      jvalue = json_number(*dvalue);
       if (jvalue == NULL) {
         json_destroy(row_items);
         json_destroy(jobject);
@@ -79,6 +93,92 @@ struct json *matrix_serialize_to_json_object(const char *key, struct matrix *obj
 }
 
 /**
+ * Measures the rows of a matrix read from a JSON array.
+ *
+ * Counts the rows, and checks every row is a JSON array holding the same
+ * number of members: a matrix needs at least one row and one column, and
+ * its rows must all be the same width. The members themselves are read
+ * later, by matrix_fill_from_json().
+ *
+ * @param struct json *rows
+ *   The chain of the matrix's row members.
+ * @param int *row_count
+ *   Where to store the number of rows, on success.
+ * @param int *column_count
+ *   Where to store the number of columns, on success.
+ *
+ * @return int
+ *   Returns 0 when every row is a JSON array of the same width, of at
+ *   least one member, and 1 otherwise.
+ */
+static int matrix_rows_measure(struct json *rows, int *row_count, int *column_count) {
+  int rows_seen = 0;
+  int columns_seen = 0;
+  for (struct json *row = rows; row != NULL; row = row->next) {
+    // A row that is not a JSON array is not a row of numbers.
+    if (row->type != JSON_array) {
+      return 1;
+    }
+    // Count the members of the row.
+    int row_columns = 0;
+    for (struct json *member = row->value; member != NULL; member = member->next) {
+      row_columns++;
+    }
+    // A row without members would give a matrix without columns.
+    if (row_columns == 0) {
+      return 1;
+    }
+    // The first row sets the width; every other row must match it.
+    if (rows_seen == 0) {
+      columns_seen = row_columns;
+    } else if (row_columns != columns_seen) {
+      return 1;
+    }
+    rows_seen++;
+  }
+  *row_count = rows_seen;
+  *column_count = columns_seen;
+  return 0;
+}
+
+/**
+ * Fills a matrix from the JSON array of its rows.
+ *
+ * Turns every member of every row into a double and stores it at the
+ * matching position; the caller has measured the array, so every row is a
+ * JSON array of the matrix's width. A member that is not a number fails
+ * the whole fill.
+ *
+ * @param struct json *rows
+ *   The chain of the matrix's row members.
+ * @param struct matrix *object
+ *   The matrix to fill, with the array's shape.
+ *
+ * @return int
+ *   Returns 0 when every member was read, and 1 on the first member that
+ *   is not a number.
+ */
+static int matrix_fill_from_json(struct json *rows, struct matrix *object) {
+  int row_index = 0;
+  for (struct json *row = rows; row != NULL; row = row->next) {
+    int column_index = 0;
+    for (struct json *member = row->value; member != NULL; member = member->next) {
+      double numeric_value = 0.0;
+      if (json_member_to_double(member, &numeric_value) != 0) {
+        return 1;
+      }
+      // Add the double value to the matrix object.
+      matrix_set(object, row_index, column_index, numeric_value);
+      // Increment the column index.
+      column_index++;
+    }
+    // Increment the row index.
+    row_index++;
+  }
+  return 0;
+}
+
+/**
  * {@inheritdoc}
  */
 struct matrix *matrix_unserialize_from_json_object(struct json *jobject) {
@@ -90,33 +190,17 @@ struct matrix *matrix_unserialize_from_json_object(struct json *jobject) {
   if (jobject->type != JSON_array) {
     return NULL;
   }
-  // Check if the JSON array is empty.
+  // The rows of the matrix: the members of the array. An empty array holds
+  // no row, and a matrix needs at least one.
   struct json *current = jobject->value;
   if (current == NULL) {
     return NULL;
   }
-  // Calculate the size of the matrix.
+  // Measure the array: count the rows, and check every row is a JSON array
+  // holding the same number of members, at least one.
   int rows = 0;
   int columns = 0;
-  struct json *current_row = NULL;
-  for (struct json *rows_iterator = current; rows_iterator != NULL; rows_iterator = rows_iterator->next) {
-    // Only count non-null values in the array.
-    if (rows_iterator->value != NULL) {
-      rows++;
-      current_row = rows_iterator->value;
-    }
-  }
-  if (current_row == NULL) {
-    return NULL;
-  }
-  for (struct json *columns_iterator = current_row; columns_iterator != NULL; columns_iterator = columns_iterator->next) {
-    // Only count non-null values in the array.
-    if (columns_iterator->value != NULL) {
-      columns++;
-    }
-  }
-  // Verify if the matrix contains only numeric values (no null values).
-  if (rows == 0 || columns == 0) {
+  if (matrix_rows_measure(current, &rows, &columns) != 0) {
     return NULL;
   }
   // Create the matrix.
@@ -124,30 +208,11 @@ struct matrix *matrix_unserialize_from_json_object(struct json *jobject) {
   if (matrix_object == NULL) {
     return NULL;
   }
-  // Fill the matrix.
-  int j = 0;
-  int k = 0;
-  for (struct json *rows_iterator = current; rows_iterator != NULL; rows_iterator = rows_iterator->next) {
-    // Only count non-null values in the array.
-    if (rows_iterator->value == NULL) {
-      continue;
-    }
-    current_row = rows_iterator->value;
-    k = 0;
-    for (struct json *columns_iterator = current_row; columns_iterator != NULL; columns_iterator = columns_iterator->next) {
-      // Only count non-null values in the array.
-      if (columns_iterator->value == NULL) {
-        continue;
-      }
-      // Convert the number string into a double value.
-      double numeric_value = strtod((char *)columns_iterator->value, NULL);
-      // Add the double value to the matrix object.
-      matrix_set(matrix_object, j, k, numeric_value);
-      // Increment the column index.
-      k++;
-    }
-    // Increment the row index.
-    j++;
+  // Fill the matrix member by member. A member that is not a number fails
+  // the whole call: free the partly filled matrix.
+  if (matrix_fill_from_json(current, matrix_object) != 0) {
+    matrix_destroy(matrix_object);
+    return NULL;
   }
   // Return the matrix object.
   return matrix_object;

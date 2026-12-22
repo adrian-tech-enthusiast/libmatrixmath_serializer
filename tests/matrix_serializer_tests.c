@@ -1,7 +1,30 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
+#include <float.h>
 #include "../include/matrixmath_serializer.h"
 #include "matrix_serializer_tests.h"
+
+/**
+ * The values a round trip must keep exactly, with their names.
+ *
+ * sign_matters is 1 for -0.0, whose sign a plain == does not show.
+ */
+static const struct round_trip_row {
+  double value;
+  const char *name;
+  int sign_matters;
+} round_trip_rows[] = {
+  {0.1, "0.1", 0},
+  {1.0 / 3.0, "1.0/3.0", 0},
+  {1e-14, "1e-14", 0},
+  {1e300, "1e300", 0},
+  {DBL_MIN, "DBL_MIN", 0},
+  {DBL_TRUE_MIN, "DBL_TRUE_MIN, a subnormal", 0},
+  {DBL_MAX, "DBL_MAX", 0},
+  {-0.0, "-0.0", 1},
+  {1234567890123456789.0, "a large integer", 0},
+};
 
 /**
  * Tests the serialization of a matrix.
@@ -166,6 +189,232 @@ static int matrix_from_json_object_tests(void) {
 }
 
 /**
+ * Tests that a saved matrix reads back the same, value for value.
+ *
+ * Every value of the table travels through serialize and unserialize in a
+ * 3-by-3 matrix, and comes back equal with ==, down to the last digit;
+ * -0.0 comes back with its sign too.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ */
+static int matrix_round_trip_tests(void) {
+  printf("------------ Matrix Round Trip Tests. ------------\n");
+  const int row_count = sizeof round_trip_rows / sizeof round_trip_rows[0];
+  const int columns = 3;
+  const int rows = row_count / columns;
+  // One matrix holds every value, row after row, so the shape travels too.
+  struct matrix *source = matrix_create(rows, columns);
+  if (source == NULL) {
+    printf("FAIL: the source matrix is not created.\n");
+    return EXIT_FAILURE;
+  }
+  for (int i = 0; i < row_count; i++) {
+    matrix_set(source, i / columns, i % columns, round_trip_rows[i].value);
+  }
+  // Serialize the matrix, then unserialize the text.
+  char *text = matrix_serialize(source);
+  matrix_destroy(source);
+  if (text == NULL) {
+    printf("FAIL: the matrix does not serialize.\n");
+    return EXIT_FAILURE;
+  }
+  struct matrix *restored = matrix_unserialize(text);
+  free(text);
+  if (restored == NULL) {
+    printf("FAIL: the serialized matrix does not unserialize.\n");
+    return EXIT_FAILURE;
+  }
+  // Compare every value with ==, and the sign of -0.0.
+  int status = EXIT_SUCCESS;
+  for (int i = 0; i < row_count; i++) {
+    double expected = round_trip_rows[i].value;
+    double *value = matrix_get(restored, i / columns, i % columns);
+    if (value == NULL || *value != expected) {
+      printf("FAIL: %s does not read back exactly.\n", round_trip_rows[i].name);
+      status = EXIT_FAILURE;
+    } else if (round_trip_rows[i].sign_matters == 1 && signbit(*value) != signbit(expected)) {
+      printf("FAIL: %s does not read back with its sign.\n", round_trip_rows[i].name);
+      status = EXIT_FAILURE;
+    }
+  }
+  matrix_destroy(restored);
+  return status;
+}
+
+/**
+ * Tests that a hand-written JSON matrix of numbers reads as numbers.
+ *
+ * A decoded JSON number holds a double, not a string; reading it as a
+ * string gave 0 for every element. The matrix isn't square, so that rows
+ * and columns can't take each other's place.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ */
+static int matrix_unserialize_number_tests(void) {
+  printf("------------ Matrix Un-Serialize Number Tests. ------------\n");
+  char *numbers_text = "[[1,2,3],[4,5,6]]";
+  struct matrix *matrix_object = matrix_unserialize(numbers_text);
+  if (matrix_object == NULL) {
+    printf("FAIL: %s gives no matrix.\n", numbers_text);
+    return EXIT_FAILURE;
+  }
+  const double expected_values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+  const int columns = 3;
+  int status = EXIT_SUCCESS;
+  if (matrix_object->rows != 2 || matrix_object->columns != columns) {
+    printf("FAIL: %s gives %d rows and %d columns.\n", numbers_text, matrix_object->rows, matrix_object->columns);
+    status = EXIT_FAILURE;
+  }
+  for (int i = 0; i < 6; i++) {
+    double *value = matrix_get(matrix_object, i / columns, i % columns);
+    if (value == NULL || *value != expected_values[i]) {
+      printf("FAIL: %s does not read %d as a number.\n", numbers_text, i);
+      status = EXIT_FAILURE;
+    }
+  }
+  matrix_destroy(matrix_object);
+  return status;
+}
+
+/**
+ * Tests that a file written by version 1 still loads.
+ *
+ * Version 1 wrote the numbers as strings with 13 decimals; the example
+ * below is the text this test reads, and it must give the same values.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ */
+static int matrix_unserialize_v1_file_tests(void) {
+  printf("------------ Matrix Un-Serialize v1 File Tests. ------------\n");
+  char *matrix_string = "[[\"0.0000000000045\",\"320.2519111111193\"],[\"4.634254238956\",\"83.5793259741265\"]]";
+  struct matrix *matrix_object = matrix_unserialize(matrix_string);
+  if (matrix_object == NULL) {
+    printf("FAIL: the v1 file gives no matrix.\n");
+    return EXIT_FAILURE;
+  }
+  const double expected_values[] = {0.0000000000045, 320.2519111111193, 4.634254238956, 83.5793259741265};
+  const int columns = 2;
+  int status = EXIT_SUCCESS;
+  for (int i = 0; i < 4; i++) {
+    double *value = matrix_get(matrix_object, i / columns, i % columns);
+    if (value == NULL || *value != expected_values[i]) {
+      printf("FAIL: the v1 file does not read %d as version 1 wrote it.\n", i);
+      status = EXIT_FAILURE;
+    }
+  }
+  matrix_destroy(matrix_object);
+  return status;
+}
+
+/**
+ * Tests that a member which is not a number, or rows of different widths,
+ * fail the whole call.
+ *
+ * One row per rule: the input must give NULL, not a matrix of wrong
+ * values. The rows the old reader walked off the end of come last, so the
+ * run shows every other refusal first.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ */
+static int matrix_unserialize_refusal_tests(void) {
+  printf("------------ Matrix Un-Serialize Refusal Tests. ------------\n");
+  static const struct refusal_row {
+    char *text;
+    const char *rule;
+  } rows[] = {
+    {"[null]", "a null where a row belongs"},
+    {"[[]]", "a row without columns"},
+    {"[[null]]", "a null member"},
+    {"[[true]]", "a boolean member"},
+    {"[[[1]]]", "an array nested where a number belongs"},
+    {"[[\"\"]]", "an empty string member"},
+    {"[[\"abc\"]]", "a string that is not a number"},
+    {"[[\"12abc\"]]", "a partly numeric string member"},
+    {"[[\" 1.5\"]]", "a string with a space before the number"},
+    {"[[\"1.5 \"]]", "a string with a space after the number"},
+    {"[[\"nan\"]]", "a non-finite value written as a string"},
+    {"[[\"inf\"]]", "a non-finite value written as an infinity"},
+    {"[[\"1e999\"]]", "a string that overflows a double"},
+    {"[[\"1\",\"2\"],[\"3\"]]", "a second row that is shorter"},
+    {"[[\"1\"],[\"2\",\"3\"]]", "a second row that is longer"},
+    {"[[1,2],[]]", "a second row that is empty"},
+    {"[\"\"]", "a string where a row belongs"},
+    {"[true]", "a boolean where a row belongs"},
+    {"[1]", "a number where a row belongs"},
+  };
+  const int row_count = sizeof rows / sizeof rows[0];
+  int status = EXIT_SUCCESS;
+  for (int i = 0; i < row_count; i++) {
+    struct matrix *matrix_object = matrix_unserialize(rows[i].text);
+    if (matrix_object != NULL) {
+      printf("FAIL: %s (%s) gives a matrix, expected NULL.\n", rows[i].rule, rows[i].text);
+      matrix_destroy(matrix_object);
+      status = EXIT_FAILURE;
+    }
+  }
+  return status;
+}
+
+/**
+ * Tests that a non-finite element cannot be written.
+ *
+ * JSON has no NaN or infinity (RFC 8259, section 6): no serialize entry
+ * point may return text or a tree for a matrix holding one.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ */
+static int matrix_serialize_non_finite_tests(void) {
+  printf("------------ Matrix Serialize Non-Finite Tests. ------------\n");
+  static const struct non_finite_row {
+    double value;
+    const char *name;
+  } rows[] = {
+    {NAN, "NaN"},
+    {INFINITY, "an infinity"},
+    {-INFINITY, "a negative infinity"},
+  };
+  const int row_count = sizeof rows / sizeof rows[0];
+  int status = EXIT_SUCCESS;
+  for (int i = 0; i < row_count; i++) {
+    struct matrix *object = matrix_create(1, 2);
+    if (object == NULL) {
+      printf("FAIL: the matrix is not created.\n");
+      return EXIT_FAILURE;
+    }
+    matrix_set(object, 0, 0, 1.0);
+    matrix_set(object, 0, 1, rows[i].value);
+    // The plain text.
+    char *text = matrix_serialize(object);
+    if (text != NULL) {
+      printf("FAIL: %s serializes to text, expected NULL.\n", rows[i].name);
+      free(text);
+      status = EXIT_FAILURE;
+    }
+    // The JSON tree.
+    struct json *jobject = matrix_serialize_to_json(object);
+    if (jobject != NULL) {
+      printf("FAIL: %s serializes to a JSON tree, expected NULL.\n", rows[i].name);
+      json_destroy(jobject);
+      status = EXIT_FAILURE;
+    }
+    // The keyed JSON object.
+    struct json *keyed = matrix_serialize_to_json_object("matrix", object);
+    if (keyed != NULL) {
+      printf("FAIL: %s serializes to a keyed JSON object, expected NULL.\n", rows[i].name);
+      json_destroy(keyed);
+      status = EXIT_FAILURE;
+    }
+    matrix_destroy(object);
+  }
+  return status;
+}
+
+/**
  * {@inheritdoc}
  */
 int matrix_serializer_tests() {
@@ -179,6 +428,21 @@ int matrix_serializer_tests() {
     return EXIT_FAILURE;
   }
   if (matrix_from_json_object_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (matrix_round_trip_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (matrix_unserialize_number_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (matrix_unserialize_v1_file_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (matrix_unserialize_refusal_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (matrix_serialize_non_finite_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   return EXIT_SUCCESS;

@@ -1,8 +1,9 @@
 #include <stddef.h>
 #include <stdlib.h>
+#include <math.h>
 #include <json.h>
-#include <strutils.h>
 #include "../include/matrixmath_serializer.h"
+#include "json_member.h"
 
 /**
  * {@inheritdoc}
@@ -42,7 +43,14 @@ struct json *vector_serialize_to_json(struct vector *object) {
       json_destroy(jobject);
       return NULL;
     }
-    jvalue = json_number_string(*dvalue);
+    // JSON has no NaN or infinity (RFC 8259, section 6): a non-finite
+    // element cannot be written, and the call fails.
+    if (isfinite(*dvalue) == 0) {
+      json_destroy(jobject);
+      return NULL;
+    }
+    // Write the element as a JSON number, with every digit it needs.
+    jvalue = json_number(*dvalue);
     if (jvalue == NULL) {
       json_destroy(jobject);
       return NULL;
@@ -84,37 +92,32 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject) {
   if (jobject->type != JSON_array) {
     return NULL;
   }
-  // Check if the JSON array is empty.
+  // The members of the array; an empty array holds none, and a vector
+  // needs at least one element.
   struct json *current = jobject->value;
   if (current == NULL) {
     return NULL;
   }
-  // Calculate the capacity of the vector.
+  // Calculate the capacity of the vector: one element per member.
   int capacity = 0;
   for (struct json *iterator = current; iterator != NULL; iterator = iterator->next) {
-    // Only count non-null values in the array.
-    if (iterator->value != NULL) {
-      capacity++;
-    }
-  }
-  // Verify if the array contains only numeric values (no null values).
-  if (capacity == 0) {
-    return NULL;
+    capacity++;
   }
   // Create the vector.
   struct vector *vector_object = vector_create(capacity);
   if (vector_object == NULL) {
     return NULL;
   }
-  // Fill the vector.
+  // Turn each member into a double and add it to the vector. A member
+  // that is not a number fails the whole call: free the partly filled
+  // vector.
   int index = 0;
   for (struct json *iterator = current; iterator != NULL; iterator = iterator->next) {
-    // Only count non-null values in the array.
-    if (iterator->value == NULL) {
-      continue;
+    double numeric_value = 0.0;
+    if (json_member_to_double(iterator, &numeric_value) != 0) {
+      vector_destroy(vector_object);
+      return NULL;
     }
-    // Convert the number string into a double value.
-    double numeric_value = strtod((char *)iterator->value, NULL);
     // Add the double value to the vector object.
     vector_set(vector_object, index, numeric_value);
     // Increment the index.

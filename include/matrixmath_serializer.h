@@ -7,11 +7,16 @@
 /**
  * Generates a string representation of the given Vector object.
  *
+ * The string is a JSON array, such as [1.5,2]. Every number has the digits it
+ * needs to read back exactly the same.
+ *
  * @param struct vector *object
  *   The Vector object to serialize.
  *
  * @return char*
- *   Returns a string containing a representation of the Vector object.
+ *   Returns a string containing a representation of the Vector object. The caller
+ *   frees it. Returns NULL when the object is NULL, when an element is a NaN or an
+ *   infinity, which JSON cannot write, or when memory runs out.
  */
 char *vector_serialize(struct vector *object);
 
@@ -25,7 +30,8 @@ char *vector_serialize(struct vector *object);
  *
  * @return struct json*
  *   Returns a JSON object containing a serialized representation of the Vector object,
- *   or NULL if the serialization fails.
+ *   or NULL when the object is NULL, an element is a NaN or an infinity, or memory
+ *   runs out.
  */
 struct json *vector_serialize_to_json(struct vector *object);
 
@@ -49,11 +55,15 @@ struct json *vector_serialize_to_json_object(const char *key, struct vector *obj
 /**
  * Creates a Vector object from the given serialized data string.
  *
+ * Each element is a JSON number, or a string that is one finite number, such as
+ * ["1.5","2"], which is how version 1 of this library wrote it.
+ *
  * @param char* data
  *   The serialized string.
  *
  * @return struct vector*
- *   The unserialize Vector object object is returned, otherwise NULL.
+ *   The unserialized Vector object, or NULL when the text is not a JSON array, holds
+ *   no numbers or an element that is not a finite number, or memory runs out.
  */
 struct vector *vector_unserialize(char *data);
 
@@ -68,7 +78,8 @@ struct vector *vector_unserialize(char *data);
  *
  * @return struct vector*
  *   Returns a pointer to the newly created vector object, or NULL when the object
- *   is NULL, is not a JSON array, holds no numbers, or the vector cannot be created.
+ *   is NULL, is not a JSON array, holds no numbers or an element that is not a
+ *   finite number, or the vector cannot be created.
  */
 struct vector *vector_unserialize_from_json_object(struct json *jobject);
 
@@ -86,9 +97,8 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject);
  *   Pointer to the JSON object containing the vectors.
  *
  * @return struct vector*
- *   Pointer to the unserialized vector, or NULL when the key is not found, its
- *   value is not a JSON array, the array holds no numbers, or the vector cannot be
- *   created.
+ *   Pointer to the unserialized vector, or NULL when the key is not found, or its
+ *   value is one that vector_unserialize_from_json_object() refuses.
  */
 struct vector *vector_get_and_unserialize_from_json_object(const char *key, struct json *json_object);
 
@@ -121,11 +131,16 @@ int vector_set_from_json_object(struct vector *destination, const char *key, str
 /**
  * Generates a string representation of the given Matrix object.
  *
+ * The string is a JSON array of rows, such as [[1.5,2],[3,4]]. Every number has the digits it
+ * needs to read back exactly the same.
+ *
  * @param struct matrix *object
  *   The Matrix object to serialize.
  *
  * @return char*
- *   Returns a string containing a representation of the Matrix object.
+ *   Returns a string containing a representation of the Matrix object. The caller
+ *   frees it. Returns NULL when the object is NULL, when an element is a NaN or an
+ *   infinity, which JSON cannot write, or when memory runs out.
  */
 char *matrix_serialize(struct matrix *object);
 
@@ -139,7 +154,8 @@ char *matrix_serialize(struct matrix *object);
  *
  * @return struct json*
  *   Returns a JSON object containing a serialized representation of the Matrix object,
- *   or NULL if the serialization fails.
+ *   or NULL when the object is NULL, an element is a NaN or an infinity, or memory
+ *   runs out.
  */
 struct json *matrix_serialize_to_json(struct matrix *object);
 
@@ -163,11 +179,16 @@ struct json *matrix_serialize_to_json_object(const char *key, struct matrix *obj
 /**
  * Creates a Matrix object object from the given serialized data string.
  *
+ * Each element is a JSON number, or a string that is one finite number, such as
+ * [["1.5","2"]], which is how version 1 of this library wrote it.
+ *
  * @param char* data
  *   The serialized string.
  *
  * @return struct matrix*
- *   The unserialize Matrix object object is returned, otherwise NULL.
+ *   The unserialized Matrix object, or NULL when the text is not a JSON array of rows,
+ *   a row is empty or differs in length from the others, an element is not a finite
+ *   number, or memory runs out.
  */
 struct matrix *matrix_unserialize(char *data);
 
@@ -182,7 +203,8 @@ struct matrix *matrix_unserialize(char *data);
  *
  * @return struct matrix*
  *   Returns a pointer to the newly created matrix object, or NULL when the object
- *   is NULL, is not a JSON array, holds no numbers, or the matrix cannot be created.
+ *   is NULL, is not a JSON array of rows, a row is empty or differs in length from
+ *   the others, an element is not a finite number, or the matrix cannot be created.
  */
 struct matrix *matrix_unserialize_from_json_object(struct json *jobject);
 
@@ -200,9 +222,8 @@ struct matrix *matrix_unserialize_from_json_object(struct json *jobject);
  *   Pointer to the JSON object containing the matrices.
  *
  * @return struct matrix*
- *   Pointer to the unserialized matrix, or NULL when the key is not found, its
- *   value is not a JSON array, the array holds no numbers, or the matrix cannot be
- *   created.
+ *   Pointer to the unserialized matrix, or NULL when the key is not found, or its
+ *   value is one that matrix_unserialize_from_json_object() refuses.
  */
 struct matrix *matrix_get_and_unserialize_from_json_object(const char *key, struct json *json_object);
 
