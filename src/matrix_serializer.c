@@ -116,7 +116,7 @@ static int matrix_rows_measure(struct json *rows, int *row_count, int *column_co
   int columns_seen = 0;
   for (struct json *row = rows; row != NULL; row = row->next) {
     // A row that is not a JSON array is not a row of numbers.
-    if (row->type != JSON_array) {
+    if (row->type != JSON_ARRAY) {
       return 1;
     }
     // Count the members of the row.
@@ -187,7 +187,7 @@ struct matrix *matrix_unserialize_from_json_object(struct json *jobject) {
     return NULL;
   }
   // Check if the data passed is a JSON array.
-  if (jobject->type != JSON_array) {
+  if (jobject->type != JSON_ARRAY) {
     return NULL;
   }
   // The rows of the matrix: the members of the array. An empty array holds

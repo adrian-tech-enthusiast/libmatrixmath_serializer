@@ -89,7 +89,7 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject) {
     return NULL;
   }
   // Check if the data passed is a JSON array.
-  if (jobject->type != JSON_array) {
+  if (jobject->type != JSON_ARRAY) {
     return NULL;
   }
   // The members of the array; an empty array holds none, and a vector
