@@ -12,7 +12,7 @@
  * in-memory tree, which can.
  *
  * @param struct json *member
- *   The JSON member, of type JSON_number.
+ *   The JSON member, of type JSON_NUMBER.
  * @param double *value
  *   Where to store the double, on success.
  *
@@ -48,7 +48,7 @@ static int json_number_member_to_double(struct json *member, double *value) {
  * fails the read too.
  *
  * @param struct json *member
- *   The JSON member, of type JSON_string.
+ *   The JSON member, of type JSON_STRING.
  * @param double *value
  *   Where to store the double, on success.
  *
@@ -62,7 +62,7 @@ static int json_string_member_to_double(struct json *member, double *value) {
   }
   // The tokenizer reads the string in place: it does not own it, and
   // st_destroy() frees the instance only.
-  struct StringTokenizer *tokenizer = st_create(member->value);
+  struct string_tokenizer *tokenizer = st_create(member->value);
   if (tokenizer == NULL) {
     // An empty string holds no number: st_create() refuses it.
     return 1;
@@ -99,11 +99,11 @@ int json_member_to_double(struct json *member, double *value) {
     return 1;
   }
   // A JSON number is taken as it is.
-  if (member->type == JSON_number) {
+  if (member->type == JSON_NUMBER) {
     return json_number_member_to_double(member, value);
   }
   // A string is accepted only when all of it is one finite number.
-  if (member->type == JSON_string) {
+  if (member->type == JSON_STRING) {
     return json_string_member_to_double(member, value);
   }
   // Anything else fails: a null, a boolean, an array or an object nested

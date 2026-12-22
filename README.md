@@ -18,8 +18,8 @@ The Vector and Matrix Serializer Library is a C library designed to provide seri
 Before installing Lib Matrix Math Serializer, ensure you have the following libraries installed:
 
 1. [**Lib Matrix Math (libmatrixmath)**](https://github.com/adrian-tech-enthusiast/libmatrixmath?tab=readme-ov-file#installation) [v2.0.0](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v2.0.0) or later - Offers a robust collection of functions designed for efficient manipulation of vectors and matrices.
-2. [**Lib Strutils (libstr)**](https://github.com/adrian-tech-enthusiast/libstr?tab=readme-ov-file#installation) [v2.1.0](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v2.1.0) or later - Offers a robust collection of functions designed for efficient manipulation of character arrays.
-3. [**Lib JSON (libjson)**](https://github.com/adrian-tech-enthusiast/libjson?tab=readme-ov-file#installation) [v1.1.2](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v1.1.2) or later - Provides efficient JSON parsing, useful for encoding and decoding JSON objects.
+2. [**Lib Strutils (libstr)**](https://github.com/adrian-tech-enthusiast/libstr?tab=readme-ov-file#installation) [v3.0.0](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v3.0.0) or later - Offers a robust collection of functions designed for efficient manipulation of character arrays.
+3. [**Lib JSON (libjson)**](https://github.com/adrian-tech-enthusiast/libjson?tab=readme-ov-file#installation) [v2.0.0](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v2.0.0) or later - Provides efficient JSON parsing, useful for encoding and decoding JSON objects.
 4. [**Lib File (libfile)**](https://github.com/adrian-tech-enthusiast/libfile?tab=readme-ov-file#installation) [v1.0.2](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v1.0.2) or later - Reads and writes files; libjson needs it at run time.
 
 ### Getting Started
@@ -30,12 +30,12 @@ To use the Vector and Matrix Serializer Library in your project, include the res
 
 To make sure you obtain the most updated stable version of [shared library](https://en.wikipedia.org/wiki/Library_(computing)#Shared_libraries)(a DLL in Windows or .so in Unix/Linux), you’ll download this software from its [official Github repository](https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer).
 
-First, confirm the latest version available in their [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases). At the time of this writing, the most current stable version is `2.0.0`.
+First, confirm the latest version available in their [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases). At the time of this writing, the most current stable version is `2.0.1`.
 
-1. The following command will download the `2.0.0` release and save the shared library file at /usr/local/lib/libmatrixmath_serializer.so, which will make this library globally accessible to clients:
+1. The following command will download the `2.0.1` release and save the shared library file at /usr/local/lib/libmatrixmath_serializer.so, which will make this library globally accessible to clients:
 
     ```bash
-    sudo curl -L "https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases/download/v2.0.0/libmatrixmath_serializer.so" -o /usr/local/lib/libmatrixmath_serializer.so
+    sudo curl -L "https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases/download/v2.0.1/libmatrixmath_serializer.so" -o /usr/local/lib/libmatrixmath_serializer.so
     ```
 
 2. Next, We need to tell the loader it is available for use, so let us update the cache, invoke the `ldconfig` utility, which configures the system's dynamic loader. This configuration ensures that the loader will find the newly published library:
@@ -53,7 +53,7 @@ First, confirm the latest version available in their [releases page](https://git
 3. Copy the library header file(`matrixmath_serializer.h`) to where it can be included in one of the C compiler's search path. Typical locations are `/usr/include` and `/usr/local/include`;
 
     ```bash
-    sudo curl -L "https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath_serializer/v2.0.0/include/matrixmath_serializer.h" -o /usr/local/include/matrixmath_serializer.h;
+    sudo curl -L "https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath_serializer/v2.0.1/include/matrixmath_serializer.h" -o /usr/local/include/matrixmath_serializer.h;
     ```
 
     This allows the library header file to be included in your C project as follows:
