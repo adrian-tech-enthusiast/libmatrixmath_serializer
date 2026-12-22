@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <stdlib.h>
 #include <json.h>
 #include <strutils.h>
 #include "../include/matrixmath_serializer.h"
@@ -34,7 +35,7 @@ struct json *matrix_serialize_to_json(struct matrix *object) {
     return NULL;
   }
   // Fill the jobject with matrix values.
-  long double *lvalue;
+  double *dvalue;
   struct json *jvalue;
   for (int j = 0; j < object->rows; j++) {
     struct json *row_items = json_array();
@@ -43,8 +44,8 @@ struct json *matrix_serialize_to_json(struct matrix *object) {
       return NULL;
     }
     for (int k = 0; k < object->columns; k++) {
-      lvalue = matrix_getl(object, j, k);
-      jvalue = json_number_string(*lvalue);
+      dvalue = matrix_get(object, j, k);
+      jvalue = json_number_string(*dvalue);
       if (jvalue == NULL) {
         json_destroy(row_items);
         json_destroy(jobject);
@@ -143,10 +144,10 @@ struct matrix *matrix_unserialize_from_json_object(struct json *jobject) {
       if (columns_iterator->value == NULL) {
         continue;
       }
-      // Convert the number string into a long double value.
-      long double numeric_value = stold((char *)columns_iterator->value);
-      // Add the long double value to the matrix object.
-      matrix_setl(matrix_object, j, k, numeric_value);
+      // Convert the number string into a double value.
+      double numeric_value = strtod((char *)columns_iterator->value, NULL);
+      // Add the double value to the matrix object.
+      matrix_set(matrix_object, j, k, numeric_value);
       // Increment the column index.
       k++;
     }

@@ -19,8 +19,8 @@ static int vector_serialize_tests() {
   int capacity = 2;
   struct vector *vector_object = vector_create(capacity);
   // Fill in the vector.
-  vector_setl(vector_object, 0, 0.0000000000045);
-  vector_setl(vector_object, 1, 320.2519111111193);
+  vector_set(vector_object, 0, 0.0000000000045);
+  vector_set(vector_object, 1, 320.2519111111193);
   // Serialize the vector.
   char *vector_string = vector_serialize(vector_object);
   if (vector_string != NULL) {
