@@ -60,11 +60,15 @@ struct vector *vector_unserialize(char *data);
 /**
  * Unserializes a JSON object into a vector object.
  *
+ * The caller keeps the JSON object: this function never frees it, and the caller
+ * destroys it once, whether the call succeeds or fails.
+ *
  * @param struct json *jobject
  *   Pointer to the JSON object representing the vector.
  *
  * @return struct vector*
- *   Returns a pointer to the newly created vector object, or NULL if the conversion failed.
+ *   Returns a pointer to the newly created vector object, or NULL when the object
+ *   is NULL, is not a JSON array, holds no numbers, or the vector cannot be created.
  */
 struct vector *vector_unserialize_from_json_object(struct json *jobject);
 
@@ -73,13 +77,17 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject);
  *
  * This function retrieves a vector from the JSON object based on the provided key.
  *
+ * The caller keeps the JSON object: this function never frees it or any node in
+ * it, and the caller destroys it once, whether the call succeeds or fails.
+ *
  * @param const char *key
  *   Key of the vector to find in the JSON object.
  * @param struct json *json_object
  *   Pointer to the JSON object containing the vectors.
  *
  * @return struct vector*
- *   Pointer to the unserialized vector, or NULL if the operation failed.
+ *   Pointer to the unserialized vector, or NULL when the key is not found, its
+ *   value is not a JSON array, or the array holds no numbers.
  */
 struct vector *vector_get_and_unserialize_from_json_object(const char *key, struct json *json_object);
 
@@ -88,6 +96,9 @@ struct vector *vector_get_and_unserialize_from_json_object(const char *key, stru
  *
  * This function retrieves a vector from the JSON object, unserializes it, and copies its contents
  * to the destination vector.
+ *
+ * The caller keeps the JSON object: this function never frees it, and the caller
+ * destroys it once, whether the call succeeds or fails.
  *
  * @param struct vector *destination
  *   Pointer to the destination vector where the unserialized data will be stored.
@@ -162,11 +173,15 @@ struct matrix *matrix_unserialize(char *data);
 /**
  * Unserializes a JSON object into a matrix object.
  *
+ * The caller keeps the JSON object: this function never frees it, and the caller
+ * destroys it once, whether the call succeeds or fails.
+ *
  * @param struct json *jobject
  *   Pointer to the JSON object representing the matrix.
  *
  * @return struct matrix*
- *   Returns a pointer to the newly created matrix object, or NULL if the conversion failed.
+ *   Returns a pointer to the newly created matrix object, or NULL when the object
+ *   is NULL, is not a JSON array, holds no numbers, or the matrix cannot be created.
  */
 struct matrix *matrix_unserialize_from_json_object(struct json *jobject);
 
@@ -175,13 +190,17 @@ struct matrix *matrix_unserialize_from_json_object(struct json *jobject);
  *
  * This function retrieves a matrix from the JSON object based on the provided key.
  *
+ * The caller keeps the JSON object: this function never frees it or any node in
+ * it, and the caller destroys it once, whether the call succeeds or fails.
+ *
  * @param const char *key
  *   Key of the matrix to find in the JSON object.
  * @param struct json *json_object
  *   Pointer to the JSON object containing the matrices.
  *
  * @return struct matrix*
- *   Pointer to the unserialized matrix, or NULL if the operation failed.
+ *   Pointer to the unserialized matrix, or NULL when the key is not found, its
+ *   value is not a JSON array, or the array holds no numbers.
  */
 struct matrix *matrix_get_and_unserialize_from_json_object(const char *key, struct json *json_object);
 
@@ -190,6 +209,9 @@ struct matrix *matrix_get_and_unserialize_from_json_object(const char *key, stru
  *
  * This function retrieves a matrix from the JSON object, unserializes it, and copies its contents
  * to the destination matrix.
+ *
+ * The caller keeps the JSON object: this function never frees it, and the caller
+ * destroys it once, whether the call succeeds or fails.
  *
  * @param struct matrix *destination
  *   Pointer to the destination matrix where the unserialized data will be stored.
