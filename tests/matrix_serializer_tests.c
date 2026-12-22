@@ -5,6 +5,11 @@
 #include "../include/matrixmath_serializer.h"
 #include "matrix_serializer_tests.h"
 
+// The longest malformed input below is 8 characters; the width is that plus the NUL terminator.
+#define MALFORMED_INPUT_WIDTH 9
+// The longest refused input below is 17 characters; the width is that plus the NUL terminator.
+#define REFUSAL_INPUT_WIDTH 18
+
 /**
  * The values a round trip must keep exactly, with their names.
  *
@@ -36,7 +41,7 @@ static const struct round_trip_row {
  * @return int
  *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
  */
-static int matrix_serialize_tests() {
+static int matrix_serialize_tests(void) {
   printf("------------ Matrix Serialize Tests. ------------\n");
   // Create an matrix of 2 x 2 elements.
   const int rows = 2;
@@ -74,10 +79,10 @@ static int matrix_serialize_tests() {
  * @return int
  *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
  */
-static int matrix_unserialize_tests() {
+static int matrix_unserialize_tests(void) {
   printf("------------ Matrix Un-Serialize Tests. ------------\n");
   // Define the matrix string representation.
-  char *matrix_string = "[[\"0.0000000000045\",\"320.2519111111193\"],[\"4.634254238956\",\"83.5793259741265\"]]";
+  char matrix_string[] = "[[\"0.0000000000045\",\"320.2519111111193\"],[\"4.634254238956\",\"83.5793259741265\"]]";
   // Unserialize the matrix string.
   struct matrix *matrix_object = matrix_unserialize(matrix_string);
   if (matrix_object == NULL) {
@@ -103,7 +108,7 @@ static int matrix_unserialize_tests() {
  */
 static int matrix_unserialize_malformed_tests(void) {
   printf("------------ Matrix Malformed Un-Serialize Tests. ------------\n");
-  char *malformed_strings[] = {"[]", "null", "{\"a\":1}", "[null]", "[[null]]"};
+  char malformed_strings[][MALFORMED_INPUT_WIDTH] = {"[]", "null", "{\"a\":1}", "[null]", "[[null]]"};
   const int string_count = sizeof malformed_strings / sizeof malformed_strings[0];
   int status = EXIT_SUCCESS;
   for (int i = 0; i < string_count; i++) {
@@ -254,7 +259,7 @@ static int matrix_round_trip_tests(void) {
  */
 static int matrix_unserialize_number_tests(void) {
   printf("------------ Matrix Un-Serialize Number Tests. ------------\n");
-  char *numbers_text = "[[1,2,3],[4,5,6]]";
+  char numbers_text[] = "[[1,2,3],[4,5,6]]";
   struct matrix *matrix_object = matrix_unserialize(numbers_text);
   if (matrix_object == NULL) {
     printf("FAIL: %s gives no matrix.\n", numbers_text);
@@ -289,7 +294,7 @@ static int matrix_unserialize_number_tests(void) {
  */
 static int matrix_unserialize_v1_file_tests(void) {
   printf("------------ Matrix Un-Serialize v1 File Tests. ------------\n");
-  char *matrix_string = "[[\"0.0000000000045\",\"320.2519111111193\"],[\"4.634254238956\",\"83.5793259741265\"]]";
+  char matrix_string[] = "[[\"0.0000000000045\",\"320.2519111111193\"],[\"4.634254238956\",\"83.5793259741265\"]]";
   struct matrix *matrix_object = matrix_unserialize(matrix_string);
   if (matrix_object == NULL) {
     printf("FAIL: the v1 file gives no matrix.\n");
@@ -322,8 +327,8 @@ static int matrix_unserialize_v1_file_tests(void) {
  */
 static int matrix_unserialize_refusal_tests(void) {
   printf("------------ Matrix Un-Serialize Refusal Tests. ------------\n");
-  static const struct refusal_row {
-    char *text;
+  static struct refusal_row {
+    char text[REFUSAL_INPUT_WIDTH];
     const char *rule;
   } rows[] = {
     {"[null]", "a null where a row belongs"},
@@ -417,7 +422,7 @@ static int matrix_serialize_non_finite_tests(void) {
 /**
  * {@inheritdoc}
  */
-int matrix_serializer_tests() {
+int matrix_serializer_tests(void) {
   if (matrix_serialize_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
