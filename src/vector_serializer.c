@@ -92,8 +92,8 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject) {
   }
   // Calculate the capacity of the vector: one element per member.
   int capacity = 0;
-  for (struct json *iterator = current; iterator != NULL; iterator = iterator->next) {
-    capacity++;
+  if (json_members_count(current, &capacity) != 0) {
+    return NULL;
   }
   // Create the vector.
   struct vector *vector_object = vector_create(capacity);

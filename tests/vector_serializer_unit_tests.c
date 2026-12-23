@@ -67,21 +67,28 @@ static int vector_serialize_tests(void) {
   // Create an vector of #20 elements.
   int capacity = 2;
   struct vector *vector_object = vector_create(capacity);
+  if (vector_object == NULL) {
+    printf("FAIL: the vector is not created.\n");
+    return EXIT_FAILURE;
+  }
   // Fill in the vector.
   vector_set(vector_object, 0, 0.0000000000045);
   vector_set(vector_object, 1, 320.2519111111193);
   // Serialize the vector.
   char *vector_string = vector_serialize(vector_object);
-  if (vector_string != NULL) {
-    printf("Serialized Vector String: %s \n", vector_string);
-    free(vector_string);
+  if (vector_string == NULL) {
+    printf("FAIL: the vector does not serialize.\n");
+    vector_destroy(vector_object);
+    return EXIT_FAILURE;
   }
-  // Print the vector.
+  // Print the vector and its text.
+  printf("Serialized Vector String: %s \n", vector_string);
   vector_print(vector_object);
   // Clear the used memory.
+  free(vector_string);
   vector_destroy(vector_object);
   // Return success response.
-  return 0;
+  return EXIT_SUCCESS;
 }
 
 /**
@@ -178,6 +185,11 @@ static int vector_from_json_object_tests(void) {
   }
   // A value that no case expects: a write that is skipped or added to shows.
   struct vector *destination = vector_create_with_value(2, 99.0);
+  if (destination == NULL) {
+    printf("FAIL: the destination is not created.\n");
+    json_destroy(parent);
+    return EXIT_FAILURE;
+  }
   int status = EXIT_SUCCESS;
 
   // The array without numbers gives nothing, and the destination stays.
@@ -481,8 +493,39 @@ static int vector_serialize_non_finite_tests(void) {
   return status;
 }
 
+/**
+ * Tests that an array with more members than INT_MAX gives NULL.
+ *
+ * One member that names itself as the next one stands for them: such an array
+ * never ends, and takes no memory.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ */
+static int vector_unserialize_too_many_members_tests(void) {
+  printf("------------ Vector Too Many Members Tests. ------------\n");
+  // The Valgrind job sets UNDER_VALGRIND. Two billion steps take minutes there.
+  if (getenv("UNDER_VALGRIND") != NULL) {
+    printf("Skipped under Valgrind, where it takes minutes.\n");
+    return EXIT_SUCCESS;
+  }
+  struct json member = {.type = JSON_NUMBER};
+  member.next = &member;
+  struct json endless_array = {.type = JSON_ARRAY, .value = &member};
+  struct vector *vector_object = vector_unserialize_from_json_object(&endless_array);
+  if (vector_object != NULL) {
+    printf("FAIL: an array without an end gives a vector, expected NULL.\n");
+    vector_destroy(vector_object);
+    return EXIT_FAILURE;
+  }
+  return EXIT_SUCCESS;
+}
+
 /** {@inheritdoc} */
 int vector_serializer_tests(void) {
+  if (vector_unserialize_too_many_members_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
   if (vector_serialize_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }

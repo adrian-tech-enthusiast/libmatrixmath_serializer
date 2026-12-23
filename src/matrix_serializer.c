@@ -103,10 +103,14 @@ struct json *matrix_serialize_to_json_object(const char *key, struct matrix *obj
  *
  * @return int
  *   Returns 0 when every row is a JSON array of the same width, of at
- *   least one member, and 1 otherwise.
+ *   least one member, and 1 otherwise, also when there are more rows or
+ *   columns than INT_MAX.
  */
 static int matrix_rows_measure(struct json *rows, int *row_count, int *column_count) {
   int rows_seen = 0;
+  if (json_members_count(rows, &rows_seen) != 0) {
+    return 1;
+  }
   int columns_seen = 0;
   for (struct json *row = rows; row != NULL; row = row->next) {
     // A row that is not a JSON array is not a row of numbers.
@@ -115,20 +119,19 @@ static int matrix_rows_measure(struct json *rows, int *row_count, int *column_co
     }
     // Count the members of the row.
     int row_columns = 0;
-    for (struct json *member = row->value; member != NULL; member = member->next) {
-      row_columns++;
+    if (json_members_count(row->value, &row_columns) != 0) {
+      return 1;
     }
     // A row without members would give a matrix without columns.
     if (row_columns == 0) {
       return 1;
     }
     // The first row sets the width; every other row must match it.
-    if (rows_seen == 0) {
+    if (row == rows) {
       columns_seen = row_columns;
     } else if (row_columns != columns_seen) {
       return 1;
     }
-    rows_seen++;
   }
   *row_count = rows_seen;
   *column_count = columns_seen;

@@ -68,6 +68,10 @@ static int matrix_serialize_tests(void) {
   const int rows = 2;
   const int columns = 2;
   struct matrix *matrix_object = matrix_create(rows, columns);
+  if (matrix_object == NULL) {
+    printf("FAIL: the matrix is not created.\n");
+    return EXIT_FAILURE;
+  }
   // Fill in the matrix.
   matrix_set(matrix_object, 0, 0, 0.0000000000045);
   matrix_set(matrix_object, 0, 1, 320.2519111111193);
@@ -186,6 +190,11 @@ static int matrix_from_json_object_tests(void) {
   }
   // A value that no case expects: a write that is skipped or added to shows.
   struct matrix *destination = matrix_create(2, 2);
+  if (destination == NULL) {
+    printf("FAIL: the destination is not created.\n");
+    json_destroy(parent);
+    return EXIT_FAILURE;
+  }
   matrix_fill(destination, 99.0);
   int status = EXIT_SUCCESS;
 
@@ -211,6 +220,56 @@ static int matrix_from_json_object_tests(void) {
   matrix_destroy(good_matrix);
   matrix_destroy(destination);
   json_destroy(parent);
+  return status;
+}
+
+/**
+ * Tests the function that reads a matrix from its own JSON array.
+ *
+ * Every array that is no matrix gives NULL. The caller keeps the array and frees
+ * it once, here after the read, so a function that frees it breaks this test.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ */
+static int matrix_from_json_array_tests(void) {
+  printf("------------ Matrix From JSON Array Tests. ------------\n");
+  int status = EXIT_SUCCESS;
+  if (matrix_unserialize_from_json_object(NULL) != NULL) {
+    printf("FAIL: no JSON gives a matrix, expected NULL.\n");
+    status = EXIT_FAILURE;
+  }
+
+  // Not an array, no row, a row that isn't one, no column, two widths, no number.
+  const char *refused_texts[] = {"7", "[]", "[7]", "[[]]", "[[1,2],[3]]", "[[1,2],[3,true]]"};
+  const size_t text_count = sizeof refused_texts / sizeof refused_texts[0];
+  for (size_t i = 0; i < text_count; i++) {
+    struct json *refused = json_decode(refused_texts[i]);
+    if (refused == NULL) {
+      printf("FAIL: %s isn't decoded.\n", refused_texts[i]);
+      return EXIT_FAILURE;
+    }
+    struct matrix *unexpected = matrix_unserialize_from_json_object(refused);
+    if (unexpected != NULL) {
+      printf("FAIL: %s gives a matrix, expected NULL.\n", refused_texts[i]);
+      status = EXIT_FAILURE;
+    }
+    matrix_destroy(unexpected);
+    json_destroy(refused);
+  }
+
+  // The same array read twice gives the same values: a read changes nothing.
+  struct json *rows = json_decode("[[1.5,2.5],[3.5,4.5]]");
+  struct matrix *first_read = matrix_unserialize_from_json_object(rows);
+  struct matrix *second_read = matrix_unserialize_from_json_object(rows);
+  json_destroy(rows);
+  int first_status = check_matrix_values("the first read", first_read);
+  int second_status = check_matrix_values("the second read", second_read);
+  if (first_status != EXIT_SUCCESS || second_status != EXIT_SUCCESS) {
+    status = EXIT_FAILURE;
+  }
+  matrix_destroy(first_read);
+  matrix_destroy(second_read);
   return status;
 }
 
@@ -440,8 +499,53 @@ static int matrix_serialize_non_finite_tests(void) {
   return status;
 }
 
+/**
+ * Tests that more columns or more rows than INT_MAX give NULL.
+ *
+ * One member that names itself as the next one stands for them: such an array
+ * never ends, and takes no memory.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ */
+static int matrix_unserialize_too_many_members_tests(void) {
+  printf("------------ Matrix Too Many Members Tests. ------------\n");
+  // The Valgrind job sets UNDER_VALGRIND. Two billion steps take minutes there.
+  if (getenv("UNDER_VALGRIND") != NULL) {
+    printf("Skipped under Valgrind, where it takes minutes.\n");
+    return EXIT_SUCCESS;
+  }
+  int status = EXIT_SUCCESS;
+
+  // One row without an end.
+  struct json member = {.type = JSON_NUMBER};
+  member.next = &member;
+  struct json row = {.type = JSON_ARRAY, .value = &member};
+  struct json rows = {.type = JSON_ARRAY, .value = &row};
+  struct matrix *endless_row = matrix_unserialize_from_json_object(&rows);
+  if (endless_row != NULL) {
+    printf("FAIL: a row without an end gives a matrix, expected NULL.\n");
+    status = EXIT_FAILURE;
+  }
+  matrix_destroy(endless_row);
+
+  // Rows of one column, without an end.
+  member.next = NULL;
+  row.next = &row;
+  struct matrix *endless_rows = matrix_unserialize_from_json_object(&rows);
+  if (endless_rows != NULL) {
+    printf("FAIL: rows without an end give a matrix, expected NULL.\n");
+    status = EXIT_FAILURE;
+  }
+  matrix_destroy(endless_rows);
+  return status;
+}
+
 /** {@inheritdoc} */
 int matrix_serializer_tests(void) {
+  if (matrix_unserialize_too_many_members_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
   if (matrix_serialize_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
@@ -452,6 +556,9 @@ int matrix_serializer_tests(void) {
     return EXIT_FAILURE;
   }
   if (matrix_from_json_object_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (matrix_from_json_array_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   if (matrix_round_trip_tests() == EXIT_FAILURE) {
