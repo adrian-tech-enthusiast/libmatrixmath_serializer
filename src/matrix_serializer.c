@@ -32,7 +32,6 @@ struct json *matrix_serialize_to_json(struct matrix *object) {
     return NULL;
   }
   // Fill the jobject with matrix values.
-  double *dvalue;
   struct json *jvalue;
   for (int j = 0; j < object->rows; j++) {
     struct json *row_items = json_array();
@@ -41,12 +40,8 @@ struct json *matrix_serialize_to_json(struct matrix *object) {
       return NULL;
     }
     for (int k = 0; k < object->columns; k++) {
-      dvalue = matrix_get(object, j, k);
-      if (dvalue == NULL) {
-        json_destroy(row_items);
-        json_destroy(jobject);
-        return NULL;
-      }
+      // Each position is inside the matrix, so there is always a value.
+      const double *dvalue = matrix_get(object, j, k);
       // JSON has no NaN or infinity (RFC 8259, section 6): a non-finite
       // element cannot be written, and the call fails.
       if (isfinite(*dvalue) == 0) {

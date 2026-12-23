@@ -5,10 +5,6 @@ src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | only when an
 src/matrix_serializer.c | matrix_serialize_to_json | if (row_items == NULL) { | only when an allocation in another library fails: #40
 src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(jobject); | only when an allocation in another library fails: #40
 src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | only when an allocation in another library fails: #40
-src/matrix_serializer.c | matrix_serialize_to_json | if (dvalue == NULL) { | no test can reach it: each position is inside the object
-src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(row_items); | no test can reach it: each position is inside the object
-src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(jobject); | no test can reach it: each position is inside the object
-src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | no test can reach it: each position is inside the object
 src/matrix_serializer.c | matrix_serialize_to_json | if (jvalue == NULL) { | only when an allocation in another library fails: #40
 src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(row_items); | only when an allocation in another library fails: #40
 src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(jobject); | only when an allocation in another library fails: #40
@@ -17,9 +13,6 @@ src/matrix_serializer.c | matrix_unserialize_from_json_object | if (matrix_objec
 src/matrix_serializer.c | matrix_unserialize_from_json_object | return NULL; | only when an allocation in another library fails: #40
 src/vector_serializer.c | vector_serialize_to_json | if (jobject == NULL) { | only when an allocation in another library fails: #40
 src/vector_serializer.c | vector_serialize_to_json | return NULL; | only when an allocation in another library fails: #40
-src/vector_serializer.c | vector_serialize_to_json | if (dvalue == NULL) { | no test can reach it: each position is inside the object
-src/vector_serializer.c | vector_serialize_to_json | json_destroy(jobject); | no test can reach it: each position is inside the object
-src/vector_serializer.c | vector_serialize_to_json | return NULL; | no test can reach it: each position is inside the object
 src/vector_serializer.c | vector_serialize_to_json | if (jvalue == NULL) { | only when an allocation in another library fails: #40
 src/vector_serializer.c | vector_serialize_to_json | json_destroy(jobject); | only when an allocation in another library fails: #40
 src/vector_serializer.c | vector_serialize_to_json | return NULL; | only when an allocation in another library fails: #40

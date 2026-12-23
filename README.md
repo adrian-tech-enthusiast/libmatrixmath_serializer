@@ -2,7 +2,7 @@
 
 | **Language** | **Coverage** |
 |---|---|
-| ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/actions/workflows/unit-tests.yml) |
+| ![GNU17](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/actions/workflows/unit-tests.yml) |
 
 A C library that writes libmatrixmath's vectors and matrices as JSON, and reads them back without
 losing a digit.
