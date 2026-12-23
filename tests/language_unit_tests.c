@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <allocator.h>
+#include <test.h>
 #include "../include/matrixmath_serializer.h"
 #include "language_unit_tests.h"
 
@@ -11,22 +12,6 @@
  */
 #define VECTOR_TEXT "[1.5,-0.25]"
 #define MATRIX_TEXT "[[1.5],[-0.25]]"
-
-/**
- * Reports one check.
- *
- * @param int passed
- *   1 when the check passed, otherwise 0.
- * @param const char *name
- *   What was checked.
- *
- * @return int
- *   The number of failures: 0 or 1.
- */
-static int report(int passed, const char *name) {
-  printf("%s: in Spanish, %s\n", (passed == 1) ? "PASS" : "FAIL", name);
-  return (passed == 1) ? 0 : 1;
-}
 
 /**
  * Reads a vector, and compares what it gives when it is written again.
@@ -44,7 +29,7 @@ static int check_vector(const char *name, struct vector *vector_object) {
   const int is_right = (text != NULL && strcmp(text, VECTOR_TEXT) == 0);
   allocator_free(text);
   vector_destroy(vector_object);
-  return report(is_right, name);
+  return unit_test_report("in Spanish", is_right, name);
 }
 
 /**
@@ -63,7 +48,7 @@ static int check_matrix(const char *name, struct matrix *matrix_object) {
   const int is_right = (text != NULL && strcmp(text, MATRIX_TEXT) == 0);
   allocator_free(text);
   matrix_destroy(matrix_object);
-  return report(is_right, name);
+  return unit_test_report("in Spanish", is_right, name);
 }
 
 /** {@inheritdoc} */
@@ -85,11 +70,11 @@ int run_language_unit_tests(void) {
   matrix_object = matrix_unserialize("[[\"1.5\"],[\"-0.25\"]]");
   failures += check_matrix("a matrix of strings, as version 1 wrote it", matrix_object);
   vector_object = vector_unserialize("[\"1,5\"]");
-  failures += report(vector_object == NULL, "a string with a comma is refused");
+  failures += unit_test_report("in Spanish", vector_object == NULL, "a string with a comma is refused");
   vector_destroy(vector_object);
 
   // The language that every program starts with.
   const char *first_language = setlocale(LC_ALL, "C");
-  failures += report(first_language != NULL, "the program goes back to its first language");
+  failures += unit_test_report("in Spanish", first_language != NULL, "the program goes back to its first language");
   return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
