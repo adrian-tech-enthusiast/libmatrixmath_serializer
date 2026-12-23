@@ -67,21 +67,28 @@ static int vector_serialize_tests(void) {
   // Create an vector of #20 elements.
   int capacity = 2;
   struct vector *vector_object = vector_create(capacity);
+  if (vector_object == NULL) {
+    printf("FAIL: the vector is not created.\n");
+    return EXIT_FAILURE;
+  }
   // Fill in the vector.
   vector_set(vector_object, 0, 0.0000000000045);
   vector_set(vector_object, 1, 320.2519111111193);
   // Serialize the vector.
   char *vector_string = vector_serialize(vector_object);
-  if (vector_string != NULL) {
-    printf("Serialized Vector String: %s \n", vector_string);
-    free(vector_string);
+  if (vector_string == NULL) {
+    printf("FAIL: the vector does not serialize.\n");
+    vector_destroy(vector_object);
+    return EXIT_FAILURE;
   }
-  // Print the vector.
+  // Print the vector and its text.
+  printf("Serialized Vector String: %s \n", vector_string);
   vector_print(vector_object);
   // Clear the used memory.
+  free(vector_string);
   vector_destroy(vector_object);
   // Return success response.
-  return 0;
+  return EXIT_SUCCESS;
 }
 
 /**
@@ -178,6 +185,11 @@ static int vector_from_json_object_tests(void) {
   }
   // A value that no case expects: a write that is skipped or added to shows.
   struct vector *destination = vector_create_with_value(2, 99.0);
+  if (destination == NULL) {
+    printf("FAIL: the destination is not created.\n");
+    json_destroy(parent);
+    return EXIT_FAILURE;
+  }
   int status = EXIT_SUCCESS;
 
   // The array without numbers gives nothing, and the destination stays.
