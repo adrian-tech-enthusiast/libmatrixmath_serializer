@@ -100,7 +100,11 @@ static int check_nothing_to_serialize(void) {
   text = vector_serialize(NULL);
   failures += report(text == NULL, "a missing vector gives no text");
   allocator_free(text);
-  struct json *jobject = matrix_serialize_to_json_object("weights", NULL);
+  struct json *jobject = matrix_serialize_to_json(NULL);
+  failures += check_json(jobject, NULL, "a missing matrix gives no JSON");
+  jobject = vector_serialize_to_json(NULL);
+  failures += check_json(jobject, NULL, "a missing vector gives no JSON");
+  jobject = matrix_serialize_to_json_object("weights", NULL);
   failures += check_json(jobject, NULL, "a missing matrix under a key gives NULL");
   jobject = vector_serialize_to_json_object("bias", NULL);
   failures += check_json(jobject, NULL, "a missing vector under a key gives NULL");
@@ -168,6 +172,167 @@ static int check_refused_destinations(void) {
 }
 
 /**
+ * A member that the tests ask for, and whether it can be read.
+ */
+struct member_row {
+  /**
+   * @var const char *key.
+   *   The key of the member; NULL when the key is missing.
+   */
+  const char *key;
+
+  /**
+   * @var int has_object.
+   *   1 when the JSON object is there, 0 when it is missing.
+   */
+  int has_object;
+
+  /**
+   * @var int is_read.
+   *   1 when the member gives its values, 0 when it is refused.
+   */
+  int is_read;
+
+  /**
+   * @var const char *name.
+   *   What is asked for, for the report.
+   */
+  const char *name;
+};
+
+/**
+ * The members that the tests ask for. The first one is right, and each of the
+ * others differs from it in one thing.
+ */
+static const struct member_row member_rows[] = {
+    {"values", 1, 1, "a member that is right"},
+    {NULL, 1, 0, "a missing key"},
+    {"absent", 1, 0, "a key that is not there"},
+    {"number", 1, 0, "a member that is not an array"},
+    {"values", 0, 0, "a missing JSON object"},
+};
+
+/**
+ * Checks what reading one member gave, and prints the result.
+ *
+ * A member that is right gives its values, and they are written into the
+ * destination. A member that is refused gives nothing, and the destination keeps
+ * its values.
+ *
+ * @param const struct member_row *row
+ *   The member.
+ * @param int has_result
+ *   1 when the function that creates an object gave one, otherwise 0.
+ * @param int status
+ *   What the function that fills a destination returned.
+ * @param int is_unchanged
+ *   1 when the destination still holds its first values, otherwise 0.
+ *
+ * @return int
+ *   The number of failures: 0 or 1.
+ */
+static int check_member(const struct member_row *row, int has_result, int status, int is_unchanged) {
+  if (row->is_read == 1) {
+    return report(has_result == 1 && status == 0 && is_unchanged == 0, row->name);
+  }
+  return report(has_result == 0 && status == 1 && is_unchanged == 1, row->name);
+}
+
+/**
+ * Reads one member of a JSON object as a matrix, into a new one and into one that
+ * is there.
+ *
+ * @param const struct member_row *row
+ *   The member.
+ * @param struct json *parent
+ *   The JSON object with the members.
+ *
+ * @return int
+ *   The number of failures: 0 or 1.
+ */
+static int check_matrix_member(const struct member_row *row, struct json *parent) {
+  const double first_values[] = {DESTINATION_VALUE, DESTINATION_VALUE};
+  struct matrix *destination = matrix_from_array(first_values, 1, 2);
+  if (destination == NULL) {
+    return report(0, "the destination is created");
+  }
+  struct json *given = NULL;
+  if (row->has_object == 1) {
+    given = parent;
+  }
+  struct matrix *result = matrix_get_and_unserialize_from_json_object(row->key, given);
+  const int status = matrix_set_from_json_object(destination, row->key, given);
+  const int is_unchanged = (destination->items[0] == DESTINATION_VALUE && destination->items[1] == DESTINATION_VALUE);
+  const int failures = check_member(row, result != NULL, status, is_unchanged);
+  matrix_destroy(result);
+  matrix_destroy(destination);
+  return failures;
+}
+
+/**
+ * Reads one member of a JSON object as a vector, into a new one and into one that
+ * is there.
+ *
+ * @param const struct member_row *row
+ *   The member.
+ * @param struct json *parent
+ *   The JSON object with the members.
+ *
+ * @return int
+ *   The number of failures: 0 or 1.
+ */
+static int check_vector_member(const struct member_row *row, struct json *parent) {
+  struct vector *destination = vector_create_with_value(2, DESTINATION_VALUE);
+  if (destination == NULL) {
+    return report(0, "the destination is created");
+  }
+  struct json *given = NULL;
+  if (row->has_object == 1) {
+    given = parent;
+  }
+  struct vector *result = vector_get_and_unserialize_from_json_object(row->key, given);
+  const int status = vector_set_from_json_object(destination, row->key, given);
+  const int is_unchanged = (destination->items[0] == DESTINATION_VALUE && destination->items[1] == DESTINATION_VALUE);
+  const int failures = check_member(row, result != NULL, status, is_unchanged);
+  vector_destroy(result);
+  vector_destroy(destination);
+  return failures;
+}
+
+/**
+ * Checks each member of the table, as a matrix and as a vector, and a destination
+ * that is missing.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_members(void) {
+  struct json *matrix_parent = json_decode("{\"values\":[[1,2]],\"number\":1}");
+  struct json *vector_parent = json_decode("{\"values\":[1,2],\"number\":1}");
+  int failures = 0;
+  if (matrix_parent == NULL || vector_parent == NULL) {
+    failures = report(0, "the JSON objects are created");
+  } else {
+    const int row_count = sizeof member_rows / sizeof member_rows[0];
+    printf("Members read as a matrix:\n");
+    for (int i = 0; i < row_count; i++) {
+      failures += check_matrix_member(&member_rows[i], matrix_parent);
+    }
+    int status = matrix_set_from_json_object(NULL, "values", matrix_parent);
+    failures += report(status == 1, "a missing destination");
+    printf("Members read as a vector:\n");
+    for (int i = 0; i < row_count; i++) {
+      failures += check_vector_member(&member_rows[i], vector_parent);
+    }
+    status = vector_set_from_json_object(NULL, "values", vector_parent);
+    failures += report(status == 1, "a missing destination");
+  }
+  json_destroy(matrix_parent);
+  json_destroy(vector_parent);
+  return failures;
+}
+
+/**
  * Tests the two internal functions that both serializers read with.
  *
  * @return int
@@ -195,6 +360,7 @@ int refusal_tests(void) {
   failures += check_nothing_to_serialize();
   failures += check_nothing_to_unserialize();
   failures += check_refused_destinations();
+  failures += check_members();
   failures += check_missing_json_arguments();
   if (failures > 0) {
     return EXIT_FAILURE;

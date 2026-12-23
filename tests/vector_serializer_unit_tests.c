@@ -56,7 +56,7 @@ static const struct round_trip_row {
  */
 static int vector_serialize_tests(void) {
   printf("------------ Vector Serialize Tests. ------------\n");
-  // Create an vector of #20 elements.
+  // Create a vector of two elements.
   int capacity = 2;
   struct vector *vector_object = vector_create(capacity);
   if (vector_object == NULL) {
