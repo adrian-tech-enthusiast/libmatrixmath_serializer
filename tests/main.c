@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <allocator.h>
 #include <allocator_counter.h>
+#include "allocation_unit_tests.h"
+#include "language_unit_tests.h"
 #include "matrix_serializer_unit_tests.h"
 #include "refusal_unit_tests.h"
 #include "vector_serializer_unit_tests.h"
@@ -29,7 +31,8 @@ int main(void) {
   int (*groups[])(void) = {
     vector_serializer_tests,
     matrix_serializer_tests,
-    refusal_tests
+    refusal_tests,
+    run_language_unit_tests
   };
   for (size_t i = 0; i < sizeof(groups) / sizeof(groups[0]); i++) {
     const int status = groups[i]();
@@ -41,5 +44,5 @@ int main(void) {
       return EXIT_FAILURE;
     }
   }
-  return EXIT_SUCCESS;
+  return run_allocation_unit_tests(&counter);
 }
