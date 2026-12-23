@@ -1,0 +1,67 @@
+# The lines and branches that no test runs; c-library-ci's README explains the check.
+# <file> | <function> | <the line's text> | <the reason>
+src/json_member.c | json_member_to_double | if (member == NULL || value == NULL) { | no test yet
+src/json_member.c | json_member_to_double | return 1; | no test yet
+src/json_member.c | json_members_count | if (count == NULL) { | no test yet
+src/json_member.c | json_members_count | return 1; | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | if (object == NULL) { | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | if (jobject == NULL) { | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | if (row_items == NULL) { | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(jobject); | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | if (dvalue == NULL) { | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(row_items); | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(jobject); | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | if (jvalue == NULL) { | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(row_items); | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(jobject); | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json_object | if (jmatrix == NULL) { | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json_object | struct json *jobject = json_object(key, jmatrix); | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json_object | if (jobject == NULL) { | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json_object | json_destroy(jmatrix); | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json_object | return NULL; | no test yet
+src/matrix_serializer.c | matrix_serialize_to_json_object | return jobject; | no test yet
+src/matrix_serializer.c | matrix_unserialize_from_json_object | if (matrix_object == NULL) { | no test yet
+src/matrix_serializer.c | matrix_unserialize_from_json_object | return NULL; | no test yet
+src/matrix_serializer.c | matrix_unserialize | if (data == NULL) { | no test yet
+src/matrix_serializer.c | matrix_unserialize | return NULL; | no test yet
+src/matrix_serializer.c | matrix_unserialize | if (jobject == NULL) { | no test yet
+src/matrix_serializer.c | matrix_unserialize | return NULL; | no test yet
+src/matrix_serializer.c | matrix_get_and_unserialize_from_json_object | if (json_array == NULL) { | no test yet
+src/matrix_serializer.c | matrix_get_and_unserialize_from_json_object | return NULL; | no test yet
+src/matrix_serializer.c | matrix_set_from_json_object | if (matrix_copy(source, destination) == 1) { | no test yet
+src/matrix_serializer.c | matrix_set_from_json_object | matrix_destroy(source); | no test yet
+src/matrix_serializer.c | matrix_set_from_json_object | return 1; | no test yet
+src/vector_serializer.c | vector_serialize_to_json | if (object == NULL) { | no test yet
+src/vector_serializer.c | vector_serialize_to_json | return NULL; | no test yet
+src/vector_serializer.c | vector_serialize_to_json | if (jobject == NULL) { | no test yet
+src/vector_serializer.c | vector_serialize_to_json | return NULL; | no test yet
+src/vector_serializer.c | vector_serialize_to_json | if (dvalue == NULL) { | no test yet
+src/vector_serializer.c | vector_serialize_to_json | json_destroy(jobject); | no test yet
+src/vector_serializer.c | vector_serialize_to_json | return NULL; | no test yet
+src/vector_serializer.c | vector_serialize_to_json | if (jvalue == NULL) { | no test yet
+src/vector_serializer.c | vector_serialize_to_json | json_destroy(jobject); | no test yet
+src/vector_serializer.c | vector_serialize_to_json | return NULL; | no test yet
+src/vector_serializer.c | vector_serialize_to_json_object | if (jvector == NULL) { | no test yet
+src/vector_serializer.c | vector_serialize_to_json_object | struct json *jobject = json_object(key, jvector); | no test yet
+src/vector_serializer.c | vector_serialize_to_json_object | if (jobject == NULL) { | no test yet
+src/vector_serializer.c | vector_serialize_to_json_object | json_destroy(jvector); | no test yet
+src/vector_serializer.c | vector_serialize_to_json_object | return NULL; | no test yet
+src/vector_serializer.c | vector_serialize_to_json_object | return jobject; | no test yet
+src/vector_serializer.c | vector_unserialize_from_json_object | if (jobject == NULL) { | no test yet
+src/vector_serializer.c | vector_unserialize_from_json_object | return NULL; | no test yet
+src/vector_serializer.c | vector_unserialize_from_json_object | if (vector_object == NULL) { | no test yet
+src/vector_serializer.c | vector_unserialize_from_json_object | return NULL; | no test yet
+src/vector_serializer.c | vector_unserialize | if (data == NULL) { | no test yet
+src/vector_serializer.c | vector_unserialize | return NULL; | no test yet
+src/vector_serializer.c | vector_unserialize | if (jobject == NULL) { | no test yet
+src/vector_serializer.c | vector_unserialize | return NULL; | no test yet
+src/vector_serializer.c | vector_get_and_unserialize_from_json_object | if (json_array == NULL) { | no test yet
+src/vector_serializer.c | vector_get_and_unserialize_from_json_object | return NULL; | no test yet
+src/vector_serializer.c | vector_set_from_json_object | if (vector_copy(source, destination) == 1) { | no test yet
+src/vector_serializer.c | vector_set_from_json_object | vector_destroy(source); | no test yet
+src/vector_serializer.c | vector_set_from_json_object | return 1; | no test yet
