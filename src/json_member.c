@@ -1,6 +1,6 @@
 #include <limits.h>
 #include <math.h>
-#include <stdlib.h>
+#include <allocator.h>
 #include <strutils.h>
 #include "json_member.h"
 
@@ -83,7 +83,7 @@ static int json_string_member_to_double(struct json *member, double *value) {
   double stored_value = *extracted_value;
   // Free the tokenizer and the extracted value: this function owns both.
   st_destroy(tokenizer);
-  free(extracted_value);
+  allocator_free(extracted_value);
   if (string_is_the_number == 0) {
     return 1;
   }

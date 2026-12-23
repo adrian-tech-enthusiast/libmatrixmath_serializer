@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
+#include <allocator.h>
 #include "../include/matrixmath_serializer.h"
 #include "vector_serializer_unit_tests.h"
 
@@ -71,9 +72,9 @@ static int vector_serialize_tests(void) {
     printf("FAIL: the vector is not created.\n");
     return EXIT_FAILURE;
   }
-  // Fill in the vector.
-  vector_set(vector_object, 0, 0.0000000000045);
-  vector_set(vector_object, 1, 320.2519111111193);
+  // Fill in the vector. Both positions are inside it, so no call can fail.
+  (void)vector_set(vector_object, 0, 0.0000000000045);
+  (void)vector_set(vector_object, 1, 320.2519111111193);
   // Serialize the vector.
   char *vector_string = vector_serialize(vector_object);
   if (vector_string == NULL) {
@@ -85,7 +86,7 @@ static int vector_serialize_tests(void) {
   printf("Serialized Vector String: %s \n", vector_string);
   vector_print(vector_object);
   // Clear the used memory.
-  free(vector_string);
+  allocator_free(vector_string);
   vector_destroy(vector_object);
   // Return success response.
   return EXIT_SUCCESS;
@@ -237,7 +238,8 @@ static int vector_round_trip_tests(void) {
     return EXIT_FAILURE;
   }
   for (int i = 0; i < row_count; i++) {
-    vector_set(source, i, round_trip_rows[i].value);
+    // The vector has as many positions as the table has rows.
+    (void)vector_set(source, i, round_trip_rows[i].value);
   }
   // Serialize the vector, then unserialize the text.
   char *text = vector_serialize(source);
@@ -247,7 +249,7 @@ static int vector_round_trip_tests(void) {
     return EXIT_FAILURE;
   }
   struct vector *restored = vector_unserialize(text);
-  free(text);
+  allocator_free(text);
   if (restored == NULL) {
     printf("FAIL: the serialized vector does not unserialize.\n");
     return EXIT_FAILURE;
@@ -263,6 +265,8 @@ static int vector_round_trip_tests(void) {
     } else if (round_trip_rows[i].sign_matters == 1 && signbit(*value) != signbit(expected)) {
       printf("FAIL: %s does not read back with its sign.\n", round_trip_rows[i].name);
       status = EXIT_FAILURE;
+    } else {
+      // The value came back as it was.
     }
   }
   vector_destroy(restored);
@@ -423,11 +427,11 @@ static int vector_unserialize_built_tree_tests(void) {
     *(double *)infinite->value = INFINITY;
   }
   if (empty_number != NULL) {
-    free(empty_number->value);
+    allocator_free(empty_number->value);
     empty_number->value = NULL;
   }
   if (empty_string != NULL) {
-    free(empty_string->value);
+    allocator_free(empty_string->value);
     empty_string->value = NULL;
   }
   // Every check runs: each one destroys its member.
@@ -465,13 +469,14 @@ static int vector_serialize_non_finite_tests(void) {
       printf("FAIL: the vector is not created.\n");
       return EXIT_FAILURE;
     }
-    vector_set(object, 0, 1.0);
-    vector_set(object, 1, rows[i].value);
+    // Both positions are inside the vector, so no call can fail.
+    (void)vector_set(object, 0, 1.0);
+    (void)vector_set(object, 1, rows[i].value);
     // The plain text.
     char *text = vector_serialize(object);
     if (text != NULL) {
       printf("FAIL: %s serializes to text, expected NULL.\n", rows[i].name);
-      free(text);
+      allocator_free(text);
       status = EXIT_FAILURE;
     }
     // The JSON tree.

@@ -1,5 +1,4 @@
 #include <stddef.h>
-#include <stdlib.h>
 #include <math.h>
 #include <json.h>
 #include "../include/matrixmath_serializer.h"

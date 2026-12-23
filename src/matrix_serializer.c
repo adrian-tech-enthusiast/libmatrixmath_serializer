@@ -1,5 +1,4 @@
 #include <stddef.h>
-#include <stdlib.h>
 #include <math.h>
 #include <json.h>
 #include "../include/matrixmath_serializer.h"
@@ -126,6 +125,8 @@ static int matrix_rows_measure(struct json *rows, int *row_count, int *column_co
       columns_seen = row_columns;
     } else if (row_columns != columns_seen) {
       return 1;
+    } else {
+      // This row is as wide as the first one.
     }
   }
   *row_count = rows_seen;

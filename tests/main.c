@@ -1,29 +1,45 @@
+#include <stdio.h>
 #include <stdlib.h>
-#include "vector_serializer_unit_tests.h"
+#include <allocator.h>
+#include <allocator_counter.h>
 #include "matrix_serializer_unit_tests.h"
 #include "refusal_unit_tests.h"
+#include "vector_serializer_unit_tests.h"
 
 /**
- * Main controller function.
- *
- * The tests take no command-line arguments, so main has none.
+ * Runs all tests, and checks after each group that no block is left.
  *
  * @return int
- *   The constant that represents the exit status.
+ *   EXIT_SUCCESS if all tests pass, otherwise EXIT_FAILURE.
  */
 int main(void) {
-  // Run vector serializer tests and check for failure.
-  if (vector_serializer_tests() == EXIT_FAILURE) {
+  // The counter stands before malloc(), and has to stay as long as the program
+  // uses memory.
+  static struct allocator_counter counter;
+  if (allocator_counter_start(&counter, NULL) != 0) {
+    printf("FAIL: the counter could not be started.\n");
     return EXIT_FAILURE;
   }
-  // Run matrix serializer tests and check for failure.
-  if (matrix_serializer_tests() == EXIT_FAILURE) {
+  const struct allocator counting_allocator = allocator_counter_functions(&counter);
+  if (allocator_set(&counting_allocator) != 0) {
+    printf("FAIL: the counter could not be set as the allocator.\n");
     return EXIT_FAILURE;
   }
-  // Run the tests of refused arguments and check for failure.
-  if (refusal_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
+
+  int (*groups[])(void) = {
+    vector_serializer_tests,
+    matrix_serializer_tests,
+    refusal_tests
+  };
+  for (size_t i = 0; i < sizeof(groups) / sizeof(groups[0]); i++) {
+    const int status = groups[i]();
+    const size_t block_count = allocator_counter_blocks(&counter);
+    if (block_count != 0) {
+      printf("FAIL: after test group %zu, %zu blocks are left.\n", i + 1, block_count);
+    }
+    if (status != EXIT_SUCCESS || block_count != 0) {
+      return EXIT_FAILURE;
+    }
   }
-  // Return success response.
   return EXIT_SUCCESS;
 }
