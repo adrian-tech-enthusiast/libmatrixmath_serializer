@@ -499,8 +499,53 @@ static int matrix_serialize_non_finite_tests(void) {
   return status;
 }
 
+/**
+ * Tests that more columns or more rows than INT_MAX give NULL.
+ *
+ * One member that names itself as the next one stands for them: such an array
+ * never ends, and takes no memory.
+ *
+ * @return int
+ *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ */
+static int matrix_unserialize_too_many_members_tests(void) {
+  printf("------------ Matrix Too Many Members Tests. ------------\n");
+  // The Valgrind job sets UNDER_VALGRIND. Two billion steps take minutes there.
+  if (getenv("UNDER_VALGRIND") != NULL) {
+    printf("Skipped under Valgrind, where it takes minutes.\n");
+    return EXIT_SUCCESS;
+  }
+  int status = EXIT_SUCCESS;
+
+  // One row without an end.
+  struct json member = {.type = JSON_NUMBER};
+  member.next = &member;
+  struct json row = {.type = JSON_ARRAY, .value = &member};
+  struct json rows = {.type = JSON_ARRAY, .value = &row};
+  struct matrix *endless_row = matrix_unserialize_from_json_object(&rows);
+  if (endless_row != NULL) {
+    printf("FAIL: a row without an end gives a matrix, expected NULL.\n");
+    status = EXIT_FAILURE;
+  }
+  matrix_destroy(endless_row);
+
+  // Rows of one column, without an end.
+  member.next = NULL;
+  row.next = &row;
+  struct matrix *endless_rows = matrix_unserialize_from_json_object(&rows);
+  if (endless_rows != NULL) {
+    printf("FAIL: rows without an end give a matrix, expected NULL.\n");
+    status = EXIT_FAILURE;
+  }
+  matrix_destroy(endless_rows);
+  return status;
+}
+
 /** {@inheritdoc} */
 int matrix_serializer_tests(void) {
+  if (matrix_unserialize_too_many_members_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
   if (matrix_serialize_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
