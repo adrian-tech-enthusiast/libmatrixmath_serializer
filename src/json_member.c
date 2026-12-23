@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <strutils.h>
@@ -107,4 +108,22 @@ int json_member_to_double(struct json *member, double *value) {
   // Anything else fails: a null, a boolean, an array or an object nested
   // where a number belongs.
   return 1;
+}
+
+/** {@inheritdoc} */
+int json_members_count(struct json *first, int *count) {
+  // Validate the pointer at the entry.
+  if (count == NULL) {
+    return 1;
+  }
+  int members_seen = 0;
+  for (struct json *member = first; member != NULL; member = member->next) {
+    // Stop before the count goes over what an int can say.
+    if (members_seen == INT_MAX) {
+      return 1;
+    }
+    members_seen++;
+  }
+  *count = members_seen;
+  return 0;
 }

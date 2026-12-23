@@ -25,4 +25,21 @@
  */
 int json_member_to_double(struct json *member, double *value);
 
+/**
+ * Counts the members of a JSON array, for a vector or a matrix that holds them.
+ *
+ * A vector and a matrix count in int, so an array with more members than an int
+ * can say has no place in either.
+ *
+ * @param struct json *first
+ *   The first member of the array; NULL for an empty one.
+ * @param int *count
+ *   Where to store the number of members, on success.
+ *
+ * @return int
+ *   Returns 0 on success, and 1 when there are more members than INT_MAX or
+ *   when count is NULL.
+ */
+int json_members_count(struct json *first, int *count);
+
 #endif // JSON_MEMBER_H
