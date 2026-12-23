@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include "vector_serializer_unit_tests.h"
 #include "matrix_serializer_unit_tests.h"
+#include "refusal_unit_tests.h"
 
 /**
  * Main controller function.
@@ -17,6 +18,10 @@ int main(void) {
   }
   // Run matrix serializer tests and check for failure.
   if (matrix_serializer_tests() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  // Run the tests of refused arguments and check for failure.
+  if (refusal_tests() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   // Return success response.

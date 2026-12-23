@@ -1,0 +1,203 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <json.h>
+#include "../include/matrixmath_serializer.h"
+#include "../src/json_member.h"
+#include "refusal_unit_tests.h"
+
+/**
+ * The value that a destination holds. A refused read must leave it.
+ */
+#define DESTINATION_VALUE 99.0
+
+/**
+ * Reports one check.
+ *
+ * @param int passed
+ *   1 when the check passed, otherwise 0.
+ * @param const char *name
+ *   What was checked.
+ *
+ * @return int
+ *   The number of failures: 0 or 1.
+ */
+static int report(int passed, const char *name) {
+  if (passed == 0) {
+    printf("FAIL: %s\n", name);
+    return 1;
+  }
+  printf("PASS: %s\n", name);
+  return 0;
+}
+
+/**
+ * Checks a JSON object against the text it must give, and frees it.
+ *
+ * @param struct json *jobject
+ *   The JSON object, or NULL.
+ * @param const char *expected_text
+ *   The text, or NULL when there must be no object.
+ * @param const char *name
+ *   What was checked.
+ *
+ * @return int
+ *   The number of failures: 0 or 1.
+ */
+static int check_json(struct json *jobject, const char *expected_text, const char *name) {
+  if (expected_text == NULL) {
+    int is_missing = (jobject == NULL);
+    json_destroy(jobject);
+    return report(is_missing, name);
+  }
+  char *text = NULL;
+  if (jobject != NULL) {
+    text = json_encode(jobject);
+  }
+  int is_equal = (text != NULL && strcmp(text, expected_text) == 0);
+  free(text);
+  json_destroy(jobject);
+  return report(is_equal, name);
+}
+
+/**
+ * Tests a matrix and a vector under a key of a new JSON object.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_values_under_a_key(void) {
+  double values[] = {1.5, -2.5, 3.5, 4.5};
+  struct matrix *matrix_object = matrix_from_array(values, 2, 2);
+  struct vector *vector_object = vector_create_with_value(2, 0.5);
+  int failures = 0;
+  struct json *jobject = matrix_serialize_to_json_object("weights", matrix_object);
+  failures += check_json(jobject, "{\"weights\":[[1.5,-2.5],[3.5,4.5]]}", "a matrix under a key");
+  jobject = vector_serialize_to_json_object("bias", vector_object);
+  failures += check_json(jobject, "{\"bias\":[0.5,0.5]}", "a vector under a key");
+  // Without a key there is no object, and the values made for it are freed.
+  jobject = matrix_serialize_to_json_object(NULL, matrix_object);
+  failures += check_json(jobject, NULL, "a matrix without a key gives NULL");
+  jobject = vector_serialize_to_json_object(NULL, vector_object);
+  failures += check_json(jobject, NULL, "a vector without a key gives NULL");
+  matrix_destroy(matrix_object);
+  vector_destroy(vector_object);
+  return failures;
+}
+
+/**
+ * Tests the functions that write JSON, without a matrix or a vector.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_nothing_to_serialize(void) {
+  int failures = 0;
+  char *text = matrix_serialize(NULL);
+  failures += report(text == NULL, "a missing matrix gives no text");
+  free(text);
+  text = vector_serialize(NULL);
+  failures += report(text == NULL, "a missing vector gives no text");
+  free(text);
+  struct json *jobject = matrix_serialize_to_json_object("weights", NULL);
+  failures += check_json(jobject, NULL, "a missing matrix under a key gives NULL");
+  jobject = vector_serialize_to_json_object("bias", NULL);
+  failures += check_json(jobject, NULL, "a missing vector under a key gives NULL");
+  return failures;
+}
+
+/**
+ * Tests the functions that read a text, without a text and with one that isn't
+ * JSON.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_nothing_to_unserialize(void) {
+  char broken_text[] = "[[1,2";
+  char *texts[] = {NULL, broken_text};
+  const char *matrix_names[] = {"a missing text gives no matrix", "a broken text gives no matrix"};
+  const char *vector_names[] = {"a missing text gives no vector", "a broken text gives no vector"};
+  int failures = 0;
+  for (int i = 0; i < 2; i++) {
+    struct matrix *matrix_object = matrix_unserialize(texts[i]);
+    failures += report(matrix_object == NULL, matrix_names[i]);
+    matrix_destroy(matrix_object);
+    struct vector *vector_object = vector_unserialize(texts[i]);
+    failures += report(vector_object == NULL, vector_names[i]);
+    vector_destroy(vector_object);
+  }
+  struct vector *no_vector = vector_unserialize_from_json_object(NULL);
+  failures += report(no_vector == NULL, "missing JSON gives no vector");
+  vector_destroy(no_vector);
+  return failures;
+}
+
+/**
+ * Tests a key that isn't there, and a destination that the values don't fit
+ * into. The destination must stay as it was.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_refused_destinations(void) {
+  struct json *parent = json_decode("{\"weights\":[[1,2],[3,4]],\"bias\":[1,2]}");
+  struct matrix *row = matrix_create(1, 2);
+  struct vector *single = vector_create_with_value(1, DESTINATION_VALUE);
+  int failures = 0;
+  if (parent == NULL || row == NULL || single == NULL) {
+    failures = report(0, "the JSON object and the destinations are created");
+  } else {
+    matrix_fill(row, DESTINATION_VALUE);
+    const char *matrix_keys[] = {"absent", "weights"};
+    const char *vector_keys[] = {"absent", "bias"};
+    const char *names[] = {"an absent key is refused", "a destination that is too small is refused"};
+    for (int i = 0; i < 2; i++) {
+      int matrix_status = matrix_set_from_json_object(row, matrix_keys[i], parent);
+      int vector_status = vector_set_from_json_object(single, vector_keys[i], parent);
+      failures += report(matrix_status == 1 && vector_status == 1, names[i]);
+    }
+    int matrix_is_unchanged = (row->items[0] == DESTINATION_VALUE && row->items[1] == DESTINATION_VALUE);
+    failures += report(matrix_is_unchanged, "the matrix is as it was");
+    failures += report(single->items[0] == DESTINATION_VALUE, "the vector is as it was");
+  }
+  json_destroy(parent);
+  matrix_destroy(row);
+  vector_destroy(single);
+  return failures;
+}
+
+/**
+ * Tests the two internal functions that both serializers read with.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_missing_json_arguments(void) {
+  struct json *number = json_number(1.5);
+  double value = DESTINATION_VALUE;
+  int failures = 0;
+  int status = json_member_to_double(NULL, &value);
+  failures += report(status == 1 && value == DESTINATION_VALUE, "a missing member is refused");
+  status = json_member_to_double(number, NULL);
+  failures += report(status == 1, "a missing place for the number is refused");
+  status = json_members_count(number, NULL);
+  failures += report(status == 1, "a missing place for the count is refused");
+  json_destroy(number);
+  return failures;
+}
+
+/** {@inheritdoc} */
+int refusal_tests(void) {
+  printf("------------ Refused Arguments Tests. ------------\n");
+  int failures = 0;
+  failures += check_values_under_a_key();
+  failures += check_nothing_to_serialize();
+  failures += check_nothing_to_unserialize();
+  failures += check_refused_destinations();
+  failures += check_missing_json_arguments();
+  if (failures > 0) {
+    return EXIT_FAILURE;
+  }
+  return EXIT_SUCCESS;
+}

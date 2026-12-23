@@ -1,0 +1,20 @@
+# The lines and branches that no test runs; c-library-ci's README explains the check.
+# <file> | <function> | <the line's text> | <the reason>
+src/matrix_serializer.c | matrix_serialize_to_json | if (jobject == NULL) { | only when an allocation in another library fails: #40
+src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | only when an allocation in another library fails: #40
+src/matrix_serializer.c | matrix_serialize_to_json | if (row_items == NULL) { | only when an allocation in another library fails: #40
+src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(jobject); | only when an allocation in another library fails: #40
+src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | only when an allocation in another library fails: #40
+src/matrix_serializer.c | matrix_serialize_to_json | if (jvalue == NULL) { | only when an allocation in another library fails: #40
+src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(row_items); | only when an allocation in another library fails: #40
+src/matrix_serializer.c | matrix_serialize_to_json | json_destroy(jobject); | only when an allocation in another library fails: #40
+src/matrix_serializer.c | matrix_serialize_to_json | return NULL; | only when an allocation in another library fails: #40
+src/matrix_serializer.c | matrix_unserialize_from_json_object | if (matrix_object == NULL) { | only when an allocation in another library fails: #40
+src/matrix_serializer.c | matrix_unserialize_from_json_object | return NULL; | only when an allocation in another library fails: #40
+src/vector_serializer.c | vector_serialize_to_json | if (jobject == NULL) { | only when an allocation in another library fails: #40
+src/vector_serializer.c | vector_serialize_to_json | return NULL; | only when an allocation in another library fails: #40
+src/vector_serializer.c | vector_serialize_to_json | if (jvalue == NULL) { | only when an allocation in another library fails: #40
+src/vector_serializer.c | vector_serialize_to_json | json_destroy(jobject); | only when an allocation in another library fails: #40
+src/vector_serializer.c | vector_serialize_to_json | return NULL; | only when an allocation in another library fails: #40
+src/vector_serializer.c | vector_unserialize_from_json_object | if (vector_object == NULL) { | only when an allocation in another library fails: #40
+src/vector_serializer.c | vector_unserialize_from_json_object | return NULL; | only when an allocation in another library fails: #40

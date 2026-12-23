@@ -31,14 +31,10 @@ struct json *vector_serialize_to_json(struct vector *object) {
   if (jobject == NULL) {
     return NULL;
   }
-  double *dvalue;
   struct json *jvalue;
   for (int i = 0; i < object->capacity; i++) {
-    dvalue = vector_get(object, i);
-    if (dvalue == NULL) {
-      json_destroy(jobject);
-      return NULL;
-    }
+    // Each position is inside the vector, so there is always a value.
+    const double *dvalue = vector_get(object, i);
     // JSON has no NaN or infinity (RFC 8259, section 6): a non-finite
     // element cannot be written, and the call fails.
     if (isfinite(*dvalue) == 0) {
