@@ -46,7 +46,8 @@ struct json *vector_serialize_to_json(struct vector *object) {
       json_destroy(jobject);
       return NULL;
     }
-    json_push(jobject, jvalue);
+    // An array takes every value without a key, so the call can't fail.
+    (void)json_push(jobject, jvalue);
   }
   // Returning the JSON object.
   return jobject;
@@ -87,7 +88,7 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject) {
   }
   // Calculate the capacity of the vector: one element per member.
   int capacity = 0;
-  if (json_members_count(current, &capacity) != 0) {
+  if (matrix_json_members_count(current, &capacity) != 0) {
     return NULL;
   }
   // Create the vector.
@@ -101,12 +102,13 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject) {
   int index = 0;
   for (struct json *iterator = current; iterator != NULL; iterator = iterator->next) {
     double numeric_value = 0.0;
-    if (json_member_to_double(iterator, &numeric_value) != 0) {
+    if (matrix_json_member_to_double(iterator, &numeric_value) != 0) {
       vector_destroy(vector_object);
       return NULL;
     }
-    // Add the double value to the vector object.
-    vector_set(vector_object, index, numeric_value);
+    // Add the double value to the vector object. It has a position for each
+    // member, so the call can't fail.
+    (void)vector_set(vector_object, index, numeric_value);
     // Increment the index.
     index++;
   }
@@ -115,7 +117,7 @@ struct vector *vector_unserialize_from_json_object(struct json *jobject) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_unserialize(char *data) {
+struct vector *vector_unserialize(const char *data) {
   // Check if NULL JSON data passed for unserialization.
   if (data == NULL) {
     return NULL;
@@ -134,12 +136,12 @@ struct vector *vector_unserialize(char *data) {
 /** {@inheritdoc} */
 struct vector *vector_get_and_unserialize_from_json_object(const char *key, struct json *json_object) {
   // Get the JSON array associated with the key.
-  struct json *json_array = json_get_array(json_object, key);
-  if (json_array == NULL) {
+  struct json *members = json_get_array(json_object, key);
+  if (members == NULL) {
     return NULL;
   }
   // Return the unserialized vector object.
-  return vector_unserialize_from_json_object(json_array);
+  return vector_unserialize_from_json_object(members);
 }
 
 /** {@inheritdoc} */

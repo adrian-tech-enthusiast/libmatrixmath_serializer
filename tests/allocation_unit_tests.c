@@ -279,8 +279,7 @@ static enum job_result write_vector_member(const struct operands *operands) {
  *   How the job ended.
  */
 static enum job_result read_vector(const struct operands *operands) {
-  char text[] = VECTOR_TEXT;
-  struct vector *result = vector_unserialize(text);
+  struct vector *result = vector_unserialize(VECTOR_TEXT);
   return check_vector(result, operands->vector);
 }
 
@@ -364,8 +363,7 @@ static enum job_result write_matrix_member(const struct operands *operands) {
  *   How the job ended.
  */
 static enum job_result read_matrix(const struct operands *operands) {
-  char text[] = MATRIX_TEXT;
-  struct matrix *result = matrix_unserialize(text);
+  struct matrix *result = matrix_unserialize(MATRIX_TEXT);
   return check_matrix(result, operands->matrix);
 }
 
@@ -456,8 +454,7 @@ static enum job_result copy_matrix_member(const struct operands *operands) {
  */
 static enum job_result read_strings_in_spanish(const struct operands *operands) {
   const char *language = setlocale(LC_ALL, "es_ES.utf8");
-  char text[] = "[\"1.5\",\"-2.25\"]";
-  struct vector *result = vector_unserialize(text);
+  struct vector *result = vector_unserialize("[\"1.5\",\"-2.25\"]");
   const char *first_language = setlocale(LC_ALL, "C");
   const enum job_result job_result = check_vector(result, operands->vector);
   return (language != NULL && first_language != NULL) ? job_result : JOB_WRONG;
@@ -521,7 +518,7 @@ static int check_all_jobs(const struct operands *operands, struct allocator_coun
     {"vector_unserialize_from_json_object()", read_vector_node, 2},
     {"vector_get_and_unserialize_from_json_object()", read_vector_member, 2},
     {"vector_set_from_json_object()", copy_vector_member, 2},
-    {"vector_unserialize() with strings in Spanish", read_strings_in_spanish, 17},
+    {"vector_unserialize() with strings in Spanish", read_strings_in_spanish, 11},
     {"matrix_serialize()", write_matrix, 13},
     {"matrix_serialize_to_json()", write_matrix_node, 13},
     {"matrix_serialize_to_json_object()", write_matrix_member, 15},

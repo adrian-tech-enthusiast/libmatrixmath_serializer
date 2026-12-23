@@ -75,21 +75,16 @@ int run_language_unit_tests(void) {
     printf("FAIL: the program can't be set to Spanish.\n");
     return EXIT_FAILURE;
   }
-  char vector_numbers[] = VECTOR_TEXT;
-  char vector_strings[] = "[\"1.5\",\"-0.25\"]";
-  char matrix_numbers[] = MATRIX_TEXT;
-  char matrix_strings[] = "[[\"1.5\"],[\"-0.25\"]]";
-  char comma_string[] = "[\"1,5\"]";
   int failures = 0;
-  struct vector *vector_object = vector_unserialize(vector_numbers);
+  struct vector *vector_object = vector_unserialize(VECTOR_TEXT);
   failures += check_vector("a vector of numbers", vector_object);
-  vector_object = vector_unserialize(vector_strings);
+  vector_object = vector_unserialize("[\"1.5\",\"-0.25\"]");
   failures += check_vector("a vector of strings, as version 1 wrote it", vector_object);
-  struct matrix *matrix_object = matrix_unserialize(matrix_numbers);
+  struct matrix *matrix_object = matrix_unserialize(MATRIX_TEXT);
   failures += check_matrix("a matrix of numbers", matrix_object);
-  matrix_object = matrix_unserialize(matrix_strings);
+  matrix_object = matrix_unserialize("[[\"1.5\"],[\"-0.25\"]]");
   failures += check_matrix("a matrix of strings, as version 1 wrote it", matrix_object);
-  vector_object = vector_unserialize(comma_string);
+  vector_object = vector_unserialize("[\"1,5\"]");
   failures += report(vector_object == NULL, "a string with a comma is refused");
   vector_destroy(vector_object);
 

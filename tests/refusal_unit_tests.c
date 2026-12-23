@@ -115,8 +115,7 @@ static int check_nothing_to_serialize(void) {
  *   The number of failures.
  */
 static int check_nothing_to_unserialize(void) {
-  char broken_text[] = "[[1,2";
-  char *texts[] = {NULL, broken_text};
+  const char *texts[] = {NULL, "[[1,2"};
   const char *matrix_names[] = {"a missing text gives no matrix", "a broken text gives no matrix"};
   const char *vector_names[] = {"a missing text gives no vector", "a broken text gives no vector"};
   int failures = 0;
@@ -178,11 +177,11 @@ static int check_missing_json_arguments(void) {
   struct json *number = json_number(1.5);
   double value = DESTINATION_VALUE;
   int failures = 0;
-  int status = json_member_to_double(NULL, &value);
+  int status = matrix_json_member_to_double(NULL, &value);
   failures += report(status == 1 && value == DESTINATION_VALUE, "a missing member is refused");
-  status = json_member_to_double(number, NULL);
+  status = matrix_json_member_to_double(number, NULL);
   failures += report(status == 1, "a missing place for the number is refused");
-  status = json_members_count(number, NULL);
+  status = matrix_json_members_count(number, NULL);
   failures += report(status == 1, "a missing place for the count is refused");
   json_destroy(number);
   return failures;
