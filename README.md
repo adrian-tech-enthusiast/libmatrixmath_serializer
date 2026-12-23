@@ -15,6 +15,8 @@ losing a digit.
   the whole call return NULL. So does writing a NaN or an infinity, which JSON doesn't have.
 - **Part of a larger file:** the functions whose names hold `json` work with libjson's nodes, so a
   vector or a matrix can be one member of your own JSON object.
+- **No surprises for your program:** the library prints nothing, and its memory comes from
+  liballocator, so your program decides about both.
 
 ## Requirements
 
@@ -22,10 +24,11 @@ You need a C compiler, such as `gcc` or `clang`. These libraries come first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v2.0.0) or later | vectors and matrices |
-| [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [3.0.0](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v3.0.0) or later | reads and builds texts |
-| [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [1.0.2](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v1.0.2) or later | reads and writes files |
-| [libjson](https://github.com/adrian-tech-enthusiast/libjson#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v2.0.0) or later | reads and writes JSON |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [1.0.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v1.0.0) or later | gives the memory, and lets your program replace where it comes from |
+| [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath#installation) | [3.0.0](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v3.0.0) or later | vectors and matrices |
+| [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [4.0.0](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v4.0.0) or later | reads and builds texts |
+| [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v2.0.0) or later | reads and writes files |
+| [libjson](https://github.com/adrian-tech-enthusiast/libjson#installation) | [4.0.0](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v4.0.0) or later | reads and writes JSON |
 
 ## Installation
 
@@ -49,8 +52,9 @@ commands install version 2.0.1:
    ```
 
 To put the library into your program instead, link `libmatrixmath_serializer.a` from the same
-release, and those of the libraries above. To build both yourself, clone the repository and run
-`.github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`.
+release, and after it `libmatrixmath.a`, `libjson.a`, `libfile.a`, `libstr.a` and `liballocator.a`, in
+this order. To build both yourself, clone the repository, run `.github/build.sh`, and then
+`sudo .github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`.
 
 ## Usage
 
@@ -59,6 +63,7 @@ release, and those of the libraries above. To build both yourself, clone the rep
 It writes a vector as text, and reads it back:
 
 ```c
+#include <allocator.h>
 #include <matrixmath_serializer.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -71,7 +76,7 @@ int main(void) {
   vector_set(values, 0, 0.1);
   vector_set(values, 1, 320.2519111111193);
 
-  // The text is the caller's to free.
+  // The text is the caller's to free, with allocator_free().
   char *text = vector_serialize(values);
   if (text == NULL) {
     vector_destroy(values);
@@ -84,7 +89,7 @@ int main(void) {
   int is_same = copy != NULL && *vector_get(copy, 0) == *vector_get(values, 0) && *vector_get(copy, 1) == *vector_get(values, 1);
   printf("%s\n", is_same ? "The values are the same." : "The values differ.");
   vector_destroy(copy);
-  free(text);
+  allocator_free(text);
   vector_destroy(values);
   return is_same ? EXIT_SUCCESS : EXIT_FAILURE;
 }
@@ -102,7 +107,7 @@ The values are the same.
 Save an example as `my_program.c`, and link it with the library:
 
 ```bash
-gcc -o my_program my_program.c -lmatrixmath_serializer -lmatrixmath
+gcc -o my_program my_program.c -lmatrixmath_serializer -lmatrixmath -lallocator
 ```
 
 ## API

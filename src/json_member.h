@@ -23,7 +23,7 @@
  *   Returns 0 when the member is a number this function read, and 1
  *   otherwise.
  */
-int json_member_to_double(struct json *member, double *value);
+int matrix_json_member_to_double(struct json *member, double *value);
 
 /**
  * Counts the members of a JSON array, for a vector or a matrix that holds them.
@@ -40,6 +40,6 @@ int json_member_to_double(struct json *member, double *value);
  *   Returns 0 on success, and 1 when there are more members than INT_MAX or
  *   when count is NULL.
  */
-int json_members_count(struct json *first, int *count);
+int matrix_json_members_count(struct json *first, int *count);
 
 #endif // JSON_MEMBER_H

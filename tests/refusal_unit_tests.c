@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <allocator.h>
 #include <json.h>
 #include "../include/matrixmath_serializer.h"
 #include "../src/json_member.h"
@@ -55,7 +56,7 @@ static int check_json(struct json *jobject, const char *expected_text, const cha
     text = json_encode(jobject);
   }
   int is_equal = (text != NULL && strcmp(text, expected_text) == 0);
-  free(text);
+  allocator_free(text);
   json_destroy(jobject);
   return report(is_equal, name);
 }
@@ -95,10 +96,10 @@ static int check_nothing_to_serialize(void) {
   int failures = 0;
   char *text = matrix_serialize(NULL);
   failures += report(text == NULL, "a missing matrix gives no text");
-  free(text);
+  allocator_free(text);
   text = vector_serialize(NULL);
   failures += report(text == NULL, "a missing vector gives no text");
-  free(text);
+  allocator_free(text);
   struct json *jobject = matrix_serialize_to_json_object("weights", NULL);
   failures += check_json(jobject, NULL, "a missing matrix under a key gives NULL");
   jobject = vector_serialize_to_json_object("bias", NULL);
@@ -114,8 +115,7 @@ static int check_nothing_to_serialize(void) {
  *   The number of failures.
  */
 static int check_nothing_to_unserialize(void) {
-  char broken_text[] = "[[1,2";
-  char *texts[] = {NULL, broken_text};
+  const char *texts[] = {NULL, "[[1,2"};
   const char *matrix_names[] = {"a missing text gives no matrix", "a broken text gives no matrix"};
   const char *vector_names[] = {"a missing text gives no vector", "a broken text gives no vector"};
   int failures = 0;
@@ -142,13 +142,13 @@ static int check_nothing_to_unserialize(void) {
  */
 static int check_refused_destinations(void) {
   struct json *parent = json_decode("{\"weights\":[[1,2],[3,4]],\"bias\":[1,2]}");
-  struct matrix *row = matrix_create(1, 2);
+  const double row_values[] = {DESTINATION_VALUE, DESTINATION_VALUE};
+  struct matrix *row = matrix_from_array(row_values, 1, 2);
   struct vector *single = vector_create_with_value(1, DESTINATION_VALUE);
   int failures = 0;
   if (parent == NULL || row == NULL || single == NULL) {
     failures = report(0, "the JSON object and the destinations are created");
   } else {
-    matrix_fill(row, DESTINATION_VALUE);
     const char *matrix_keys[] = {"absent", "weights"};
     const char *vector_keys[] = {"absent", "bias"};
     const char *names[] = {"an absent key is refused", "a destination that is too small is refused"};
@@ -177,11 +177,11 @@ static int check_missing_json_arguments(void) {
   struct json *number = json_number(1.5);
   double value = DESTINATION_VALUE;
   int failures = 0;
-  int status = json_member_to_double(NULL, &value);
+  int status = matrix_json_member_to_double(NULL, &value);
   failures += report(status == 1 && value == DESTINATION_VALUE, "a missing member is refused");
-  status = json_member_to_double(number, NULL);
+  status = matrix_json_member_to_double(number, NULL);
   failures += report(status == 1, "a missing place for the number is refused");
-  status = json_members_count(number, NULL);
+  status = matrix_json_members_count(number, NULL);
   failures += report(status == 1, "a missing place for the count is refused");
   json_destroy(number);
   return failures;

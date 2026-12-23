@@ -1,5 +1,4 @@
 #include <stddef.h>
-#include <stdlib.h>
 #include <math.h>
 #include <json.h>
 #include "../include/matrixmath_serializer.h"
@@ -56,9 +55,11 @@ struct json *matrix_serialize_to_json(struct matrix *object) {
         json_destroy(jobject);
         return NULL;
       }
-      json_push(row_items, jvalue);
+      // An array takes every value without a key, so the call can't fail.
+      (void)json_push(row_items, jvalue);
     }
-    json_push(jobject, row_items);
+    // A row has no key either.
+    (void)json_push(jobject, row_items);
   }
   // Returning the JSON object.
   return jobject;
@@ -103,7 +104,7 @@ struct json *matrix_serialize_to_json_object(const char *key, struct matrix *obj
  */
 static int matrix_rows_measure(struct json *rows, int *row_count, int *column_count) {
   int rows_seen = 0;
-  if (json_members_count(rows, &rows_seen) != 0) {
+  if (matrix_json_members_count(rows, &rows_seen) != 0) {
     return 1;
   }
   int columns_seen = 0;
@@ -114,7 +115,7 @@ static int matrix_rows_measure(struct json *rows, int *row_count, int *column_co
     }
     // Count the members of the row.
     int row_columns = 0;
-    if (json_members_count(row->value, &row_columns) != 0) {
+    if (matrix_json_members_count(row->value, &row_columns) != 0) {
       return 1;
     }
     // A row without members would give a matrix without columns.
@@ -126,6 +127,8 @@ static int matrix_rows_measure(struct json *rows, int *row_count, int *column_co
       columns_seen = row_columns;
     } else if (row_columns != columns_seen) {
       return 1;
+    } else {
+      // This row is as wide as the first one.
     }
   }
   *row_count = rows_seen;
@@ -156,11 +159,12 @@ static int matrix_fill_from_json(struct json *rows, struct matrix *object) {
     int column_index = 0;
     for (struct json *member = row->value; member != NULL; member = member->next) {
       double numeric_value = 0.0;
-      if (json_member_to_double(member, &numeric_value) != 0) {
+      if (matrix_json_member_to_double(member, &numeric_value) != 0) {
         return 1;
       }
-      // Add the double value to the matrix object.
-      matrix_set(object, row_index, column_index, numeric_value);
+      // Add the double value to the matrix object. The caller measured the rows,
+      // so the position is inside the matrix, and the call can't fail.
+      (void)matrix_set(object, row_index, column_index, numeric_value);
       // Increment the column index.
       column_index++;
     }
@@ -209,7 +213,7 @@ struct matrix *matrix_unserialize_from_json_object(struct json *jobject) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_unserialize(char *data) {
+struct matrix *matrix_unserialize(const char *data) {
   // Check if NULL JSON data passed for unserialization.
   if (data == NULL) {
     return NULL;
@@ -228,12 +232,12 @@ struct matrix *matrix_unserialize(char *data) {
 /** {@inheritdoc} */
 struct matrix *matrix_get_and_unserialize_from_json_object(const char *key, struct json *json_object) {
   // Get the JSON array associated with the key.
-  struct json *json_array = json_get_array(json_object, key);
-  if (json_array == NULL) {
+  struct json *rows = json_get_array(json_object, key);
+  if (rows == NULL) {
     return NULL;
   }
   // Return the unserialized matrix object.
-  return matrix_unserialize_from_json_object(json_array);
+  return matrix_unserialize_from_json_object(rows);
 }
 
 /** {@inheritdoc} */
