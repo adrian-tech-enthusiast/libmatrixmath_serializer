@@ -3,13 +3,18 @@
 #include <math.h>
 #include <float.h>
 #include <allocator.h>
+#include <test.h>
 #include "../include/matrixmath_serializer.h"
+#include "check_number.h"
 #include "vector_serializer_unit_tests.h"
 
 /**
+ * Room for the name of a check: its text, and a text of JSON.
+ */
+#define NAME_SIZE 160
+
+/**
  * The values a round trip must keep exactly, with their names.
- *
- * sign_matters is 1 for -0.0, whose sign a plain == does not show.
  */
 static const struct round_trip_row {
   /**
@@ -25,23 +30,16 @@ static const struct round_trip_row {
    * @var const char *name.
    */
   const char *name;
-
-  /**
-   * 1 for -0.0, whose sign a plain == does not show; otherwise 0.
-   *
-   * @var int sign_matters.
-   */
-  int sign_matters;
 } round_trip_rows[] = {
-  {0.1, "0.1", 0},
-  {1.0 / 3.0, "1.0/3.0", 0},
-  {1e-14, "1e-14", 0},
-  {1e300, "1e300", 0},
-  {DBL_MIN, "DBL_MIN", 0},
-  {DBL_TRUE_MIN, "DBL_TRUE_MIN, a subnormal", 0},
-  {DBL_MAX, "DBL_MAX", 0},
-  {-0.0, "-0.0", 1},
-  {1234567890123456789.0, "a large integer", 0},
+  {0.1, "0.1 comes back"},
+  {1.0 / 3.0, "1.0/3.0 comes back"},
+  {1e-14, "1e-14 comes back"},
+  {1e300, "1e300 comes back"},
+  {DBL_MIN, "DBL_MIN comes back"},
+  {DBL_TRUE_MIN, "DBL_TRUE_MIN, a subnormal, comes back"},
+  {DBL_MAX, "DBL_MAX comes back"},
+  {-0.0, "-0.0 comes back with its sign"},
+  {1234567890123456789.0, "a large integer comes back"},
 };
 
 /**
@@ -52,7 +50,7 @@ static const struct round_trip_row {
  * and then cleans up the allocated memory.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_serialize_tests(void) {
   printf("------------ Vector Serialize Tests. ------------\n");
@@ -60,8 +58,7 @@ static int vector_serialize_tests(void) {
   int capacity = 2;
   struct vector *vector_object = vector_create(capacity);
   if (vector_object == NULL) {
-    printf("FAIL: the vector is not created.\n");
-    return EXIT_FAILURE;
+    return unit_test_report("vector_create()", 0, "the vector is not created");
   }
   // Fill in the vector. Both positions are inside it, so no call can fail.
   (void)vector_set(vector_object, 0, 0.0000000000045);
@@ -69,9 +66,8 @@ static int vector_serialize_tests(void) {
   // Serialize the vector.
   char *vector_string = vector_serialize(vector_object);
   if (vector_string == NULL) {
-    printf("FAIL: the vector does not serialize.\n");
     vector_destroy(vector_object);
-    return EXIT_FAILURE;
+    return unit_test_report("vector_serialize()", 0, "a vector gives a text");
   }
   // Print the vector and its text.
   printf("Serialized Vector String: %s \n", vector_string);
@@ -80,7 +76,7 @@ static int vector_serialize_tests(void) {
   allocator_free(vector_string);
   vector_destroy(vector_object);
   // Return success response.
-  return EXIT_SUCCESS;
+  return 0;
 }
 
 /**
@@ -90,7 +86,7 @@ static int vector_serialize_tests(void) {
  * prints the original string and the resulting vector, and then cleans up the allocated memory.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_unserialize_tests(void) {
   printf("------------ Vector Un-Serialize Tests. ------------\n");
@@ -99,7 +95,7 @@ static int vector_unserialize_tests(void) {
   // Unserialize the vector string
   struct vector *vector_object = vector_unserialize(vector_string);
   if (vector_object == NULL) {
-    return EXIT_FAILURE;
+    return unit_test_report("vector_unserialize()", 0, "a text gives a vector");
   }
   printf("Vector String: %s.\n", vector_string);
   // Print the vector.
@@ -107,7 +103,7 @@ static int vector_unserialize_tests(void) {
   vector_print(vector_object);
   // Clear the used memory.
   vector_destroy(vector_object);
-  return EXIT_SUCCESS;
+  return 0;
 }
 
 /**
@@ -117,45 +113,44 @@ static int vector_unserialize_tests(void) {
  * aborts the process.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_unserialize_malformed_tests(void) {
   printf("------------ Vector Malformed Un-Serialize Tests. ------------\n");
   const char *const malformed_strings[] = {"[]", "null", "{\"a\":1}", "[null]"};
   const int string_count = sizeof malformed_strings / sizeof malformed_strings[0];
-  int status = EXIT_SUCCESS;
+  int failures = 0;
   for (int i = 0; i < string_count; i++) {
     struct vector *vector_object = vector_unserialize(malformed_strings[i]);
-    if (vector_object != NULL) {
-      printf("FAIL: %s gives a vector, expected NULL.\n", malformed_strings[i]);
-      vector_destroy(vector_object);
-      status = EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    snprintf(name, sizeof(name), "%s gives no vector", malformed_strings[i]);
+    failures += unit_test_report("vector_unserialize()", vector_object == NULL, name);
+    vector_destroy(vector_object);
   }
-  return status;
+  return failures;
 }
 
 /**
  * Checks that a vector holds the 2 values of the child tests.
  *
- * @param const char *case_name
- *   Where the vector comes from, for the message.
+ * @param const char *subject
+ *   The function that gave the vector.
  * @param struct vector *object
  *   The vector, or NULL.
  *
  * @return int
- *   Returns EXIT_SUCCESS when it does, EXIT_FAILURE otherwise.
+ *   The number of checks that failed.
  */
-static int check_vector_values(const char *case_name, struct vector *object) {
+static int check_vector_values(const char *subject, struct vector *object) {
   const double expected_values[] = {1.5, 2.5};
+  int failures = 0;
   for (int i = 0; i < 2; i++) {
     double *value = vector_get(object, i);
-    if (value == NULL || *value != expected_values[i]) {
-      printf("FAIL: %s: the value %d isn't %.1f.\n", case_name, i, expected_values[i]);
-      return EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    snprintf(name, sizeof(name), "value %d of the vector", i);
+    failures += check_number(subject, name, value, expected_values[i]);
   }
-  return EXIT_SUCCESS;
+  return failures;
 }
 
 /**
@@ -166,58 +161,51 @@ static int check_vector_values(const char *case_name, struct vector *object) {
  * breaks the reads after it.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_from_json_object_tests(void) {
   printf("------------ Vector From JSON Object Tests. ------------\n");
   struct json *parent = json_decode("{\"bad\":[null],\"good\":[\"1.5\",\"2.5\"]}");
   if (parent == NULL) {
-    printf("FAIL: the JSON object isn't decoded.\n");
-    return EXIT_FAILURE;
+    return unit_test_report("json_decode()", 0, "the JSON object isn't decoded");
   }
   // A value that no case expects: a write that is skipped or added to shows.
   struct vector *destination = vector_create_with_value(2, 99.0);
   if (destination == NULL) {
-    printf("FAIL: the destination is not created.\n");
     json_destroy(parent);
-    return EXIT_FAILURE;
+    return unit_test_report("vector_create()", 0, "the destination is not created");
   }
-  int status = EXIT_SUCCESS;
+  int failures = 0;
 
   // The array without numbers gives nothing, and the destination stays.
   struct vector *bad_vector = vector_get_and_unserialize_from_json_object("bad", parent);
   int bad_status = vector_set_from_json_object(destination, "bad", parent);
-  if (bad_vector != NULL || bad_status != 1) {
-    printf("FAIL: the array without numbers is accepted.\n");
-    status = EXIT_FAILURE;
-  }
+  failures += unit_test_report("vector_get_and_unserialize_from_json_object()", bad_vector == NULL, "an array without numbers gives no vector");
+  failures += unit_test_report("vector_set_from_json_object()", bad_status == 1, "an array without numbers is refused");
 
   // The other one gives its values, in a new vector and in the destination.
   struct vector *good_vector = vector_get_and_unserialize_from_json_object("good", parent);
   int good_status = vector_set_from_json_object(destination, "good", parent);
-  int new_vector_status = check_vector_values("the new vector", good_vector);
-  int destination_status = check_vector_values("the destination", destination);
-  if (good_status != 0 || new_vector_status != EXIT_SUCCESS || destination_status != EXIT_SUCCESS) {
-    printf("FAIL: the array with numbers isn't read.\n");
-    status = EXIT_FAILURE;
-  }
+  failures += check_vector_values("vector_get_and_unserialize_from_json_object()", good_vector);
+  failures += unit_test_report("vector_set_from_json_object()", good_status == 0, "an array with numbers is read");
+  failures += check_vector_values("vector_set_from_json_object()", destination);
 
   vector_destroy(bad_vector);
   vector_destroy(good_vector);
   vector_destroy(destination);
   json_destroy(parent);
-  return status;
+  return failures;
 }
 
 /**
  * Tests that a saved vector reads back the same, value for value.
  *
  * Every value of the table travels through serialize and unserialize, and
- * comes back equal with ==, down to the last digit; -0.0 comes back with
+ * comes back equal, down to the last digit; -0.0 comes back with
  * its sign too.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_round_trip_tests(void) {
   printf("------------ Vector Round Trip Tests. ------------\n");
@@ -225,8 +213,7 @@ static int vector_round_trip_tests(void) {
   // One vector holds every value, so the capacity and the order travel too.
   struct vector *source = vector_create(row_count);
   if (source == NULL) {
-    printf("FAIL: the source vector is not created.\n");
-    return EXIT_FAILURE;
+    return unit_test_report("vector_create()", 0, "the source vector is not created");
   }
   for (int i = 0; i < row_count; i++) {
     // The vector has as many positions as the table has rows.
@@ -236,32 +223,21 @@ static int vector_round_trip_tests(void) {
   char *text = vector_serialize(source);
   vector_destroy(source);
   if (text == NULL) {
-    printf("FAIL: the vector does not serialize.\n");
-    return EXIT_FAILURE;
+    return unit_test_report("vector_serialize()", 0, "the values of the round trip give a text");
   }
   struct vector *restored = vector_unserialize(text);
   allocator_free(text);
   if (restored == NULL) {
-    printf("FAIL: the serialized vector does not unserialize.\n");
-    return EXIT_FAILURE;
+    return unit_test_report("vector_unserialize()", 0, "the text of a vector gives a vector");
   }
-  // Compare every value with ==, and the sign of -0.0.
-  int status = EXIT_SUCCESS;
+  // Compare every value to its last digit, and the sign of -0.0.
+  int failures = 0;
   for (int i = 0; i < row_count; i++) {
-    double expected = round_trip_rows[i].value;
     double *value = vector_get(restored, i);
-    if (value == NULL || *value != expected) {
-      printf("FAIL: %s does not read back exactly.\n", round_trip_rows[i].name);
-      status = EXIT_FAILURE;
-    } else if (round_trip_rows[i].sign_matters == 1 && signbit(*value) != signbit(expected)) {
-      printf("FAIL: %s does not read back with its sign.\n", round_trip_rows[i].name);
-      status = EXIT_FAILURE;
-    } else {
-      // The value came back as it was.
-    }
+    failures += check_number("vector_unserialize()", round_trip_rows[i].name, value, round_trip_rows[i].value);
   }
   vector_destroy(restored);
-  return status;
+  return failures;
 }
 
 /**
@@ -271,27 +247,25 @@ static int vector_round_trip_tests(void) {
  * string gave 0 for every element.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_unserialize_number_tests(void) {
   printf("------------ Vector Un-Serialize Number Tests. ------------\n");
   const char numbers_text[] = "[1,2]";
   struct vector *vector_object = vector_unserialize(numbers_text);
   if (vector_object == NULL) {
-    printf("FAIL: %s gives no vector.\n", numbers_text);
-    return EXIT_FAILURE;
+    return unit_test_report("vector_unserialize()", 0, "numbers give a vector");
   }
   const double expected_values[] = {1.0, 2.0};
-  int status = EXIT_SUCCESS;
+  int failures = 0;
   for (int i = 0; i < 2; i++) {
     double *value = vector_get(vector_object, i);
-    if (value == NULL || *value != expected_values[i]) {
-      printf("FAIL: %s does not read %d as a number.\n", numbers_text, i);
-      status = EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    snprintf(name, sizeof(name), "%s reads value %d as a number", numbers_text, i);
+    failures += check_number("vector_unserialize()", name, value, expected_values[i]);
   }
   vector_destroy(vector_object);
-  return status;
+  return failures;
 }
 
 /**
@@ -301,27 +275,25 @@ static int vector_unserialize_number_tests(void) {
  * example is the text this test reads, and it must give the same values.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_unserialize_v1_file_tests(void) {
   printf("------------ Vector Un-Serialize v1 File Tests. ------------\n");
   const char vector_string[] = "[\"0.0000000000045\",\"320.2519111111193\"]";
   struct vector *vector_object = vector_unserialize(vector_string);
   if (vector_object == NULL) {
-    printf("FAIL: the v1 file gives no vector.\n");
-    return EXIT_FAILURE;
+    return unit_test_report("vector_unserialize()", 0, "a file of version 1 gives a vector");
   }
   const double expected_values[] = {0.0000000000045, 320.2519111111193};
-  int status = EXIT_SUCCESS;
+  int failures = 0;
   for (int i = 0; i < 2; i++) {
     double *value = vector_get(vector_object, i);
-    if (value == NULL || *value != expected_values[i]) {
-      printf("FAIL: the v1 file does not read %d as version 1 wrote it.\n", i);
-      status = EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    snprintf(name, sizeof(name), "value %d of a file of version 1", i);
+    failures += check_number("vector_unserialize()", name, value, expected_values[i]);
   }
   vector_destroy(vector_object);
-  return status;
+  return failures;
 }
 
 /**
@@ -332,7 +304,7 @@ static int vector_unserialize_v1_file_tests(void) {
  * so the run shows every other refusal first.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_unserialize_refusal_tests(void) {
   printf("------------ Vector Un-Serialize Refusal Tests. ------------\n");
@@ -354,46 +326,41 @@ static int vector_unserialize_refusal_tests(void) {
     {"[\"1e999\"]", "a string that overflows a double"},
   };
   const int row_count = sizeof rows / sizeof rows[0];
-  int status = EXIT_SUCCESS;
+  int failures = 0;
   for (int i = 0; i < row_count; i++) {
     struct vector *vector_object = vector_unserialize(rows[i].text);
-    if (vector_object != NULL) {
-      printf("FAIL: %s (%s) gives a vector, expected NULL.\n", rows[i].rule, rows[i].text);
-      vector_destroy(vector_object);
-      status = EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    snprintf(name, sizeof(name), "%s gives no vector: %s", rows[i].text, rows[i].rule);
+    failures += unit_test_report("vector_unserialize()", vector_object == NULL, name);
+    vector_destroy(vector_object);
   }
-  return status;
+  return failures;
 }
 
 /**
  * Checks that an array holding the given member gives no vector.
  *
  * @param const char *case_name
- *   What is wrong with the member, for the failure message.
+ *   What is wrong with the member, for the name of the check.
  * @param struct json *member
  *   The member. The array takes it, and is destroyed here.
  *
  * @return int
- *   Returns EXIT_SUCCESS when the array is refused, EXIT_FAILURE otherwise.
+ *   0 when the array is refused, otherwise 1.
  */
 static int check_member_is_refused(const char *case_name, struct json *member) {
   struct json *members = json_array();
   if (members == NULL || member == NULL) {
-    printf("FAIL: %s: the array is not created.\n", case_name);
     json_destroy(members);
     json_destroy(member);
-    return EXIT_FAILURE;
+    return unit_test_report("json_array()", 0, case_name);
   }
   json_push(members, member);
   struct vector *vector_object = vector_unserialize_from_json_object(members);
   json_destroy(members);
-  if (vector_object != NULL) {
-    printf("FAIL: %s gives a vector, expected NULL.\n", case_name);
-    vector_destroy(vector_object);
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
+  const int is_refused = (vector_object == NULL);
+  vector_destroy(vector_object);
+  return unit_test_report("vector_unserialize_from_json_object()", is_refused, case_name);
 }
 
 /**
@@ -403,7 +370,7 @@ static int check_member_is_refused(const char *case_name, struct json *member) {
  * or string without a value.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_unserialize_built_tree_tests(void) {
   printf("------------ Vector Un-Serialize Built Tree Tests. ------------\n");
@@ -426,11 +393,11 @@ static int vector_unserialize_built_tree_tests(void) {
     empty_string->value = NULL;
   }
   // Every check runs: each one destroys its member.
-  int failures = check_member_is_refused("a number that is a NaN", not_a_number);
-  failures += check_member_is_refused("a number that is an infinity", infinite);
-  failures += check_member_is_refused("a number without a value", empty_number);
-  failures += check_member_is_refused("a string without a value", empty_string);
-  return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+  int failures = check_member_is_refused("a number that is a NaN is refused", not_a_number);
+  failures += check_member_is_refused("a number that is an infinity is refused", infinite);
+  failures += check_member_is_refused("a number without a value is refused", empty_number);
+  failures += check_member_is_refused("a string without a value is refused", empty_string);
+  return failures;
 }
 
 /**
@@ -440,7 +407,7 @@ static int vector_unserialize_built_tree_tests(void) {
  * point may return text or a tree for a vector holding one.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_serialize_non_finite_tests(void) {
   printf("------------ Vector Serialize Non-Finite Tests. ------------\n");
@@ -448,45 +415,35 @@ static int vector_serialize_non_finite_tests(void) {
     double value;
     const char *name;
   } rows[] = {
-    {NAN, "NaN"},
-    {INFINITY, "an infinity"},
-    {-INFINITY, "a negative infinity"},
+    {NAN, "NaN is refused"},
+    {INFINITY, "an infinity is refused"},
+    {-INFINITY, "a negative infinity is refused"},
   };
   const int row_count = sizeof rows / sizeof rows[0];
-  int status = EXIT_SUCCESS;
+  int failures = 0;
   for (int i = 0; i < row_count; i++) {
     struct vector *object = vector_create(2);
     if (object == NULL) {
-      printf("FAIL: the vector is not created.\n");
-      return EXIT_FAILURE;
+      return unit_test_report("vector_create()", 0, "the vector is not created");
     }
     // Both positions are inside the vector, so no call can fail.
     (void)vector_set(object, 0, 1.0);
     (void)vector_set(object, 1, rows[i].value);
     // The plain text.
     char *text = vector_serialize(object);
-    if (text != NULL) {
-      printf("FAIL: %s serializes to text, expected NULL.\n", rows[i].name);
-      allocator_free(text);
-      status = EXIT_FAILURE;
-    }
+    failures += unit_test_report("vector_serialize()", text == NULL, rows[i].name);
+    allocator_free(text);
     // The JSON tree.
     struct json *jobject = vector_serialize_to_json(object);
-    if (jobject != NULL) {
-      printf("FAIL: %s serializes to a JSON tree, expected NULL.\n", rows[i].name);
-      json_destroy(jobject);
-      status = EXIT_FAILURE;
-    }
+    failures += unit_test_report("vector_serialize_to_json()", jobject == NULL, rows[i].name);
+    json_destroy(jobject);
     // The keyed JSON object.
     struct json *keyed = vector_serialize_to_json_object("vector", object);
-    if (keyed != NULL) {
-      printf("FAIL: %s serializes to a keyed JSON object, expected NULL.\n", rows[i].name);
-      json_destroy(keyed);
-      status = EXIT_FAILURE;
-    }
+    failures += unit_test_report("vector_serialize_to_json_object()", keyed == NULL, rows[i].name);
+    json_destroy(keyed);
     vector_destroy(object);
   }
-  return status;
+  return failures;
 }
 
 /**
@@ -496,61 +453,37 @@ static int vector_serialize_non_finite_tests(void) {
  * never ends, and takes no memory.
  *
  * @return int
- *   Returns EXIT_SUCCESS on success, EXIT_FAILURE on failure.
+ *   The number of checks that failed.
  */
 static int vector_unserialize_too_many_members_tests(void) {
   printf("------------ Vector Too Many Members Tests. ------------\n");
   // The Valgrind job sets UNDER_VALGRIND. Two billion steps take minutes there.
   if (getenv("UNDER_VALGRIND") != NULL) {
     printf("Skipped under Valgrind, where it takes minutes.\n");
-    return EXIT_SUCCESS;
+    return 0;
   }
   struct json member = {.type = JSON_NUMBER};
   member.next = &member;
   struct json endless_array = {.type = JSON_ARRAY, .value = &member};
   struct vector *vector_object = vector_unserialize_from_json_object(&endless_array);
-  if (vector_object != NULL) {
-    printf("FAIL: an array without an end gives a vector, expected NULL.\n");
-    vector_destroy(vector_object);
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
+  const int is_refused = (vector_object == NULL);
+  vector_destroy(vector_object);
+  return unit_test_report("vector_unserialize_from_json_object()", is_refused, "an array without an end is refused");
 }
 
 /** {@inheritdoc} */
 int vector_serializer_tests(void) {
-  if (vector_unserialize_too_many_members_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_serialize_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_unserialize_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_unserialize_malformed_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_from_json_object_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_round_trip_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_unserialize_number_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_unserialize_v1_file_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_unserialize_refusal_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_unserialize_built_tree_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (vector_serialize_non_finite_tests() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
+  int failures = 0;
+  failures += vector_unserialize_too_many_members_tests();
+  failures += vector_serialize_tests();
+  failures += vector_unserialize_tests();
+  failures += vector_unserialize_malformed_tests();
+  failures += vector_from_json_object_tests();
+  failures += vector_round_trip_tests();
+  failures += vector_unserialize_number_tests();
+  failures += vector_unserialize_v1_file_tests();
+  failures += vector_unserialize_refusal_tests();
+  failures += vector_unserialize_built_tree_tests();
+  failures += vector_serialize_non_finite_tests();
+  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
