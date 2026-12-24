@@ -5,8 +5,14 @@
 #include <string.h>
 #include <allocator.h>
 #include <json.h>
+#include <test.h>
 #include "../include/matrixmath_serializer.h"
 #include "allocation_unit_tests.h"
+
+/**
+ * Room for the name of a check: its text, and some numbers.
+ */
+#define NAME_SIZE 256
 
 /**
  * The vector and the matrix of the jobs, as this library writes them.
@@ -93,7 +99,7 @@ struct operands {
  */
 struct allocating_job {
   /**
-   * What the job is, for the pass or fail line.
+   * What the job is, for the lines of its checks.
    *
    * @var const char *name.
    */
@@ -472,14 +478,16 @@ static enum job_result read_strings_in_spanish(const struct operands *operands) 
  *   The counter behind the allocator.
  *
  * @return int
- *   The number of failures: 0 or 1.
+ *   The number of failures.
  */
 static int check_job(const struct allocating_job *job, const struct operands *operands, struct allocator_counter *counter) {
   const size_t earlier_block_count = allocator_counter_blocks(counter);
   const size_t earlier_call_count = allocator_counter_calls(counter);
   const enum job_result result = job->run(operands);
   const size_t call_count = allocator_counter_calls(counter) - earlier_call_count;
-  int is_right = (result == JOB_DONE && call_count == job->call_count);
+  char name[NAME_SIZE];
+  snprintf(name, sizeof(name), "it asks for memory %zu times (%zu), and gives its result (%d)", job->call_count, call_count, (int)result);
+  int failure_count = unit_test_report(job->name, result == JOB_DONE && call_count == job->call_count, name);
   for (size_t i = 1; i <= call_count; i++) {
     allocator_counter_fail_once(counter, i);
     const enum job_result result_of_one = job->run(operands);
@@ -487,13 +495,11 @@ static int check_job(const struct allocating_job *job, const struct operands *op
     const enum job_result result_of_all = job->run(operands);
     allocator_counter_fail_none(counter);
     const size_t block_count = allocator_counter_blocks(counter);
-    if (result_of_one != JOB_REFUSED || result_of_all != JOB_REFUSED || block_count != earlier_block_count) {
-      printf("  Allocation %zu fails: results %d and %d, and %zu blocks where %zu were before.\n", i, (int)result_of_one, (int)result_of_all, block_count, earlier_block_count);
-      is_right = 0;
-    }
+    const int is_reported = (result_of_one == JOB_REFUSED && result_of_all == JOB_REFUSED && block_count == earlier_block_count);
+    snprintf(name, sizeof(name), "it reports that request %zu fails (%d and %d), and leaves %zu blocks (%zu)", i, (int)result_of_one, (int)result_of_all, earlier_block_count, block_count);
+    failure_count += unit_test_report(job->name, is_reported, name);
   }
-  printf("%s: %s: %zu calls for memory, expected %zu, and each failure is reported.\n", (is_right == 1) ? "PASS" : "FAIL", job->name, call_count, job->call_count);
-  return (is_right == 1) ? 0 : 1;
+  return failure_count;
 }
 
 /**
@@ -553,8 +559,7 @@ int run_allocation_unit_tests(struct allocator_counter *counter) {
   const int has_destinations = (operands.matrix_node != NULL && operands.vector_destination != NULL && operands.matrix_destination != NULL);
   int failure_count = 0;
   if (has_objects == 0 || has_destinations == 0) {
-    printf("FAIL: the objects for the jobs could not be created.\n");
-    failure_count = 1;
+    failure_count = unit_test_report("vector_create()", 0, "the objects for the jobs are created");
   } else {
     memcpy(operands.vector->items, vector_values, sizeof(vector_values));
     failure_count = check_all_jobs(&operands, counter);

@@ -57,7 +57,7 @@ int run_language_unit_tests(void) {
   const char *language = setlocale(LC_ALL, "es_ES.utf8");
   const struct lconv *signs = localeconv();
   if (language == NULL || strcmp(signs->decimal_point, ",") != 0) {
-    printf("FAIL: the program can't be set to Spanish.\n");
+    (void)unit_test_report("setlocale()", 0, "the program can't be set to Spanish");
     return EXIT_FAILURE;
   }
   int failures = 0;
