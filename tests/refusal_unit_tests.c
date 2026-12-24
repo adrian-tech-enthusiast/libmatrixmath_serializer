@@ -3,6 +3,7 @@
 #include <string.h>
 #include <allocator.h>
 #include <json.h>
+#include <test.h>
 #include "../include/matrixmath_serializer.h"
 #include "../src/json_member.h"
 #include "refusal_unit_tests.h"
@@ -11,26 +12,6 @@
  * The value that a destination holds. A refused read must leave it.
  */
 #define DESTINATION_VALUE 99.0
-
-/**
- * Reports one check.
- *
- * @param int passed
- *   1 when the check passed, otherwise 0.
- * @param const char *name
- *   What was checked.
- *
- * @return int
- *   The number of failures: 0 or 1.
- */
-static int report(int passed, const char *name) {
-  if (passed == 0) {
-    printf("FAIL: %s\n", name);
-    return 1;
-  }
-  printf("PASS: %s\n", name);
-  return 0;
-}
 
 /**
  * Checks a JSON object against the text it must give, and frees it.
@@ -49,7 +30,7 @@ static int check_json(struct json *jobject, const char *expected_text, const cha
   if (expected_text == NULL) {
     int is_missing = (jobject == NULL);
     json_destroy(jobject);
-    return report(is_missing, name);
+    return unit_test_report("refusals", is_missing, name);
   }
   char *text = NULL;
   if (jobject != NULL) {
@@ -58,7 +39,7 @@ static int check_json(struct json *jobject, const char *expected_text, const cha
   int is_equal = (text != NULL && strcmp(text, expected_text) == 0);
   allocator_free(text);
   json_destroy(jobject);
-  return report(is_equal, name);
+  return unit_test_report("refusals", is_equal, name);
 }
 
 /**
@@ -95,10 +76,10 @@ static int check_values_under_a_key(void) {
 static int check_nothing_to_serialize(void) {
   int failures = 0;
   char *text = matrix_serialize(NULL);
-  failures += report(text == NULL, "a missing matrix gives no text");
+  failures += unit_test_report("refusals", text == NULL, "a missing matrix gives no text");
   allocator_free(text);
   text = vector_serialize(NULL);
-  failures += report(text == NULL, "a missing vector gives no text");
+  failures += unit_test_report("refusals", text == NULL, "a missing vector gives no text");
   allocator_free(text);
   struct json *jobject = matrix_serialize_to_json(NULL);
   failures += check_json(jobject, NULL, "a missing matrix gives no JSON");
@@ -125,14 +106,14 @@ static int check_nothing_to_unserialize(void) {
   int failures = 0;
   for (int i = 0; i < 2; i++) {
     struct matrix *matrix_object = matrix_unserialize(texts[i]);
-    failures += report(matrix_object == NULL, matrix_names[i]);
+    failures += unit_test_report("refusals", matrix_object == NULL, matrix_names[i]);
     matrix_destroy(matrix_object);
     struct vector *vector_object = vector_unserialize(texts[i]);
-    failures += report(vector_object == NULL, vector_names[i]);
+    failures += unit_test_report("refusals", vector_object == NULL, vector_names[i]);
     vector_destroy(vector_object);
   }
   struct vector *no_vector = vector_unserialize_from_json_object(NULL);
-  failures += report(no_vector == NULL, "missing JSON gives no vector");
+  failures += unit_test_report("refusals", no_vector == NULL, "missing JSON gives no vector");
   vector_destroy(no_vector);
   return failures;
 }
@@ -151,7 +132,7 @@ static int check_refused_destinations(void) {
   struct vector *single = vector_create_with_value(1, DESTINATION_VALUE);
   int failures = 0;
   if (parent == NULL || row == NULL || single == NULL) {
-    failures = report(0, "the JSON object and the destinations are created");
+    failures = unit_test_report("refusals", 0, "the JSON object and the destinations are created");
   } else {
     const char *matrix_keys[] = {"absent", "weights"};
     const char *vector_keys[] = {"absent", "bias"};
@@ -159,11 +140,11 @@ static int check_refused_destinations(void) {
     for (int i = 0; i < 2; i++) {
       int matrix_status = matrix_set_from_json_object(row, matrix_keys[i], parent);
       int vector_status = vector_set_from_json_object(single, vector_keys[i], parent);
-      failures += report(matrix_status == 1 && vector_status == 1, names[i]);
+      failures += unit_test_report("refusals", matrix_status == 1 && vector_status == 1, names[i]);
     }
     int matrix_is_unchanged = (row->items[0] == DESTINATION_VALUE && row->items[1] == DESTINATION_VALUE);
-    failures += report(matrix_is_unchanged, "the matrix is as it was");
-    failures += report(single->items[0] == DESTINATION_VALUE, "the vector is as it was");
+    failures += unit_test_report("refusals", matrix_is_unchanged, "the matrix is as it was");
+    failures += unit_test_report("refusals", single->items[0] == DESTINATION_VALUE, "the vector is as it was");
   }
   json_destroy(parent);
   matrix_destroy(row);
@@ -175,27 +156,32 @@ static int check_refused_destinations(void) {
  * A member that the tests ask for, and whether it can be read.
  */
 struct member_row {
+
   /**
+   * The key of the member; NULL when the key is missing.
+   *
    * @var const char *key.
-   *   The key of the member; NULL when the key is missing.
    */
   const char *key;
 
   /**
+   * 1 when the JSON object is there, 0 when it is missing.
+   *
    * @var int has_object.
-   *   1 when the JSON object is there, 0 when it is missing.
    */
   int has_object;
 
   /**
+   * 1 when the member gives its values, 0 when it is refused.
+   *
    * @var int is_read.
-   *   1 when the member gives its values, 0 when it is refused.
    */
   int is_read;
 
   /**
+   * What is asked for, for the report.
+   *
    * @var const char *name.
-   *   What is asked for, for the report.
    */
   const char *name;
 };
@@ -233,9 +219,9 @@ static const struct member_row member_rows[] = {
  */
 static int check_member(const struct member_row *row, int has_result, int status, int is_unchanged) {
   if (row->is_read == 1) {
-    return report(has_result == 1 && status == 0 && is_unchanged == 0, row->name);
+    return unit_test_report("refusals", has_result == 1 && status == 0 && is_unchanged == 0, row->name);
   }
-  return report(has_result == 0 && status == 1 && is_unchanged == 1, row->name);
+  return unit_test_report("refusals", has_result == 0 && status == 1 && is_unchanged == 1, row->name);
 }
 
 /**
@@ -254,7 +240,7 @@ static int check_matrix_member(const struct member_row *row, struct json *parent
   const double first_values[] = {DESTINATION_VALUE, DESTINATION_VALUE};
   struct matrix *destination = matrix_from_array(first_values, 1, 2);
   if (destination == NULL) {
-    return report(0, "the destination is created");
+    return unit_test_report("refusals", 0, "the destination is created");
   }
   struct json *given = NULL;
   if (row->has_object == 1) {
@@ -284,7 +270,7 @@ static int check_matrix_member(const struct member_row *row, struct json *parent
 static int check_vector_member(const struct member_row *row, struct json *parent) {
   struct vector *destination = vector_create_with_value(2, DESTINATION_VALUE);
   if (destination == NULL) {
-    return report(0, "the destination is created");
+    return unit_test_report("refusals", 0, "the destination is created");
   }
   struct json *given = NULL;
   if (row->has_object == 1) {
@@ -311,7 +297,7 @@ static int check_members(void) {
   struct json *vector_parent = json_decode("{\"values\":[1,2],\"number\":1}");
   int failures = 0;
   if (matrix_parent == NULL || vector_parent == NULL) {
-    failures = report(0, "the JSON objects are created");
+    failures = unit_test_report("refusals", 0, "the JSON objects are created");
   } else {
     const int row_count = sizeof member_rows / sizeof member_rows[0];
     printf("Members read as a matrix:\n");
@@ -319,13 +305,13 @@ static int check_members(void) {
       failures += check_matrix_member(&member_rows[i], matrix_parent);
     }
     int status = matrix_set_from_json_object(NULL, "values", matrix_parent);
-    failures += report(status == 1, "a missing destination");
+    failures += unit_test_report("refusals", status == 1, "a missing destination");
     printf("Members read as a vector:\n");
     for (int i = 0; i < row_count; i++) {
       failures += check_vector_member(&member_rows[i], vector_parent);
     }
     status = vector_set_from_json_object(NULL, "values", vector_parent);
-    failures += report(status == 1, "a missing destination");
+    failures += unit_test_report("refusals", status == 1, "a missing destination");
   }
   json_destroy(matrix_parent);
   json_destroy(vector_parent);
@@ -343,11 +329,11 @@ static int check_missing_json_arguments(void) {
   double value = DESTINATION_VALUE;
   int failures = 0;
   int status = matrix_json_member_to_double(NULL, &value);
-  failures += report(status == 1 && value == DESTINATION_VALUE, "a missing member is refused");
+  failures += unit_test_report("refusals", status == 1 && value == DESTINATION_VALUE, "a missing member is refused");
   status = matrix_json_member_to_double(number, NULL);
-  failures += report(status == 1, "a missing place for the number is refused");
+  failures += unit_test_report("refusals", status == 1, "a missing place for the number is refused");
   status = matrix_json_members_count(number, NULL);
-  failures += report(status == 1, "a missing place for the count is refused");
+  failures += unit_test_report("refusals", status == 1, "a missing place for the count is refused");
   json_destroy(number);
   return failures;
 }

@@ -4,8 +4,8 @@
 |---|---|
 | ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/actions/workflows/unit-tests.yml) |
 
-A C library that writes libmatrixmath's vectors and matrices as JSON, and reads them back without
-losing a digit.
+A C library that writes libmatrixmath's vectors and matrices as JSON
+([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)), and reads them back without losing a digit.
 
 ## Features
 
@@ -17,6 +17,17 @@ losing a digit.
   vector or a matrix can be one member of your own JSON object.
 - **No surprises for your program:** the library prints nothing, and its memory comes from
   liballocator, so your program decides about both.
+
+## Standards and papers
+
+| Source | What the library takes from it | Where |
+|---|---|---|
+| [RFC 8259, The JavaScript Object Notation (JSON) Data Interchange Format](https://www.rfc-editor.org/rfc/rfc8259) (IETF, 2017, STD 90), section 5 | a vector is an array of numbers, and a matrix is an array of its rows | every function |
+| the same, section 6 | a number has no form for NaN and infinity, so a vector or a matrix that holds one is refused | every function that writes |
+
+The RFC says how the text is written, and not what it means: that an array of arrays is a matrix, row by
+row, is this library's own form. The keys of the members are yours. libjson reads and writes the text
+itself.
 
 ## Requirements
 

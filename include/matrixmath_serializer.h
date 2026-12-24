@@ -5,12 +5,20 @@
 #include <json.h>
 
 /**
+ * @file matrixmath_serializer.h
+ * @brief Write vectors and matrices as JSON, and read them back.
+ *
  * What holds for all functions:
  *
  * - Every block that they give comes from liballocator. A text goes back with
  *   allocator_free(), a JSON object with json_destroy(), a vector with
  *   vector_destroy() and a matrix with matrix_destroy(); never with free().
  * - The library prints nothing. A function that fails says so with what it returns.
+ * - A vector is a JSON array of numbers, and a matrix is an array of its rows. JSON has
+ *   no NaN and no infinity (RFC 8259, section 6), so an object that holds one is refused.
+ *
+ * @see https://www.rfc-editor.org/rfc/rfc8259
+ *   RFC 8259, "The JavaScript Object Notation (JSON) Data Interchange Format", 2017.
  */
 
 /**
