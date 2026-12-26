@@ -1,3 +1,5 @@
+#include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -338,6 +340,268 @@ static int check_missing_json_arguments(void) {
   return failures;
 }
 
+/**
+ * How many copies each reader takes. The text as it is comes last and counts too. When a
+ * number changes, a reader is stricter or less strict than before: look whether that is
+ * right.
+ */
+#define TAKEN_MATRICES 50
+#define TAKEN_VECTORS 38
+
+/**
+ * Copies a damaged copy into a block with a zero byte at its end.
+ *
+ * @param const char *text
+ *   The damaged copy, in a block of exactly length bytes, with no zero byte
+ *   behind it.
+ * @param size_t length
+ *   How many bytes the copy has.
+ *
+ * @return char*
+ *   The copy, with a zero byte at its end; otherwise NULL.
+ */
+static char *copy_with_end(const char *text, size_t length) {
+  // Room for the bytes and for the zero byte at the end.
+  char *copy = allocator_allocate(length + 1, sizeof(char));
+  if (copy == NULL) {
+    return NULL;
+  }
+  // Every byte of the block is set below, so no uninitialized byte can be read.
+  if (length > 0 && text != NULL) {
+    memcpy(copy, text, length);
+  }
+  // End the text.
+  copy[length] = '\0';
+  return copy;
+}
+
+/**
+ * Tells whether every value of a matrix is a finite number.
+ *
+ * @param struct matrix *object
+ *   The matrix to check.
+ *
+ * @return int
+ *   1 when every value is finite, otherwise 0.
+ */
+static int matrix_values_are_finite(struct matrix *object) {
+  int value_count = object->rows * object->columns;
+  for (int i = 0; i < value_count; i++) {
+    if (isfinite(object->items[i]) == 0) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tells whether every value of a vector is a finite number.
+ *
+ * @param struct vector *object
+ *   The vector to check.
+ *
+ * @return int
+ *   1 when every value is finite, otherwise 0.
+ */
+static int vector_values_are_finite(struct vector *object) {
+  for (int i = 0; i < object->capacity; i++) {
+    if (isfinite(object->items[i]) == 0) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Tells whether a matrix writes the same text after it is read back.
+ *
+ * @param struct matrix *object
+ *   The matrix to write, read and write again.
+ *
+ * @return int
+ *   1 when both texts are the same, otherwise 0.
+ */
+static int matrix_round_trip_keeps_text(struct matrix *object) {
+  // Write the object, then read the text back.
+  char *first_text = matrix_serialize(object);
+  if (first_text == NULL) {
+    return 0;
+  }
+  struct matrix *again = matrix_unserialize(first_text);
+  if (again == NULL) {
+    allocator_free(first_text);
+    return 0;
+  }
+  // Write the object read back, and compare the two texts.
+  char *second_text = matrix_serialize(again);
+  matrix_destroy(again);
+  if (second_text == NULL) {
+    allocator_free(first_text);
+    return 0;
+  }
+  int is_same = (strcmp(first_text, second_text) == 0);
+  allocator_free(first_text);
+  allocator_free(second_text);
+  return is_same;
+}
+
+/**
+ * Tells whether a vector writes the same text after it is read back.
+ *
+ * @param struct vector *object
+ *   The vector to write, read and write again.
+ *
+ * @return int
+ *   1 when both texts are the same, otherwise 0.
+ */
+static int vector_round_trip_keeps_text(struct vector *object) {
+  // Write the object, then read the text back.
+  char *first_text = vector_serialize(object);
+  if (first_text == NULL) {
+    return 0;
+  }
+  struct vector *again = vector_unserialize(first_text);
+  if (again == NULL) {
+    allocator_free(first_text);
+    return 0;
+  }
+  // Write the object read back, and compare the two texts.
+  char *second_text = vector_serialize(again);
+  vector_destroy(again);
+  if (second_text == NULL) {
+    allocator_free(first_text);
+    return 0;
+  }
+  int is_same = (strcmp(first_text, second_text) == 0);
+  allocator_free(first_text);
+  allocator_free(second_text);
+  return is_same;
+}
+
+/**
+ * Takes one damaged copy of a matrix text, and checks what the reader does.
+ *
+ * A copy that the reader refuses is right. A copy it takes holds only finite
+ * numbers, and writes the same text when it is written, read and written
+ * again.
+ *
+ * @param const char *text
+ *   The damaged copy, in a block of exactly length bytes, with no zero byte
+ *   behind it.
+ * @param size_t length
+ *   How many bytes the copy has.
+ * @param void *context
+ *   How many copies were taken so far: a size_t.
+ *
+ * @return int
+ *   0 when the copy is taken or refused as it should be, otherwise 1.
+ */
+static int damaged_matrix_reader(const char *text, size_t length, void *context) {
+  size_t *taken_count = context;
+  // The functions take a C text, so the copy gets a zero byte of its own.
+  char *copy = copy_with_end(text, length);
+  if (copy == NULL) {
+    return 1;
+  }
+  struct matrix *object = matrix_unserialize(copy);
+  allocator_free(copy);
+  if (object == NULL) {
+    return 0;
+  }
+  if (matrix_values_are_finite(object) == 0) {
+    matrix_destroy(object);
+    return 1;
+  }
+  if (matrix_round_trip_keeps_text(object) == 0) {
+    matrix_destroy(object);
+    return 1;
+  }
+  matrix_destroy(object);
+  (*taken_count)++;
+  return 0;
+}
+
+/**
+ * Takes one damaged copy of a vector text, and checks what the reader does.
+ *
+ * A copy that the reader refuses is right. A copy it takes holds only finite
+ * numbers, and writes the same text when it is written, read and written
+ * again.
+ *
+ * @param const char *text
+ *   The damaged copy, in a block of exactly length bytes, with no zero byte
+ *   behind it.
+ * @param size_t length
+ *   How many bytes the copy has.
+ * @param void *context
+ *   How many copies were taken so far: a size_t.
+ *
+ * @return int
+ *   0 when the copy is taken or refused as it should be, otherwise 1.
+ */
+static int damaged_vector_reader(const char *text, size_t length, void *context) {
+  size_t *taken_count = context;
+  // The functions take a C text, so the copy gets a zero byte of its own.
+  char *copy = copy_with_end(text, length);
+  if (copy == NULL) {
+    return 1;
+  }
+  struct vector *object = vector_unserialize(copy);
+  allocator_free(copy);
+  if (object == NULL) {
+    return 0;
+  }
+  if (vector_values_are_finite(object) == 0) {
+    vector_destroy(object);
+    return 1;
+  }
+  if (vector_round_trip_keeps_text(object) == 0) {
+    vector_destroy(object);
+    return 1;
+  }
+  vector_destroy(object);
+  (*taken_count)++;
+  return 0;
+}
+
+/**
+ * Gives the matrix reader every damaged copy of a matrix with two rows of
+ * three numbers: a negative number, a fraction and a number with an
+ * exponent.
+ *
+ * @return int
+ *   The number of failed cases.
+ */
+static int check_damaged_matrix(void) {
+  const char *text = "[[-1.5,0.25,2.5],[-3.5,4.5,1e308]]";
+  size_t length = strlen(text);
+  size_t taken_count = 0;
+  int failures = unit_test_damaged_texts("every damaged copy of a matrix", text, length, damaged_matrix_reader, &taken_count);
+  if (taken_count != TAKEN_MATRICES) {
+    printf("%zu copies of a matrix were taken, and not %d.\n", taken_count, TAKEN_MATRICES);
+  }
+  return failures + unit_test_report("matrix_unserialize()", taken_count == TAKEN_MATRICES, "it takes as many damaged copies as it should");
+}
+
+/**
+ * Gives the vector reader every damaged copy of a vector of four numbers
+ * written as strings, as version 1 wrote them: a negative number, a
+ * fraction and a number with an exponent.
+ *
+ * @return int
+ *   The number of failed cases.
+ */
+static int check_damaged_vector(void) {
+  const char *text = "[\"1.5\",\"-2.5\",\"0.25\",\"1e308\"]";
+  size_t length = strlen(text);
+  size_t taken_count = 0;
+  int failures = unit_test_damaged_texts("every damaged copy of a vector", text, length, damaged_vector_reader, &taken_count);
+  if (taken_count != TAKEN_VECTORS) {
+    printf("%zu copies of a vector were taken, and not %d.\n", taken_count, TAKEN_VECTORS);
+  }
+  return failures + unit_test_report("vector_unserialize()", taken_count == TAKEN_VECTORS, "it takes as many damaged copies as it should");
+}
+
 /** {@inheritdoc} */
 int refusal_tests(void) {
   printf("------------ Refused Arguments Tests. ------------\n");
@@ -348,6 +612,8 @@ int refusal_tests(void) {
   failures += check_refused_destinations();
   failures += check_members();
   failures += check_missing_json_arguments();
+  failures += check_damaged_matrix();
+  failures += check_damaged_vector();
   if (failures > 0) {
     return EXIT_FAILURE;
   }
