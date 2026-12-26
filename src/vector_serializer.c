@@ -5,7 +5,7 @@
 #include "json_member.h"
 
 /** {@inheritdoc} */
-char *vector_serialize(struct vector *object) {
+char *vector_serialize(const struct vector *object) {
   // Generates a JSON representation of the given Vector object.
   struct json *jobject = vector_serialize_to_json(object);
   if (jobject == NULL) {
@@ -20,7 +20,7 @@ char *vector_serialize(struct vector *object) {
 }
 
 /** {@inheritdoc} */
-struct json *vector_serialize_to_json(struct vector *object) {
+struct json *vector_serialize_to_json(const struct vector *object) {
   // Check if NULL vector object passed for serialization.
   if (object == NULL) {
     return NULL;
@@ -54,7 +54,7 @@ struct json *vector_serialize_to_json(struct vector *object) {
 }
 
 /** {@inheritdoc} */
-struct json *vector_serialize_to_json_object(const char *key, struct vector *object) {
+struct json *vector_serialize_to_json_object(const char *key, const struct vector *object) {
   // Serialize the vector to JSON.
   struct json *jvector = vector_serialize_to_json(object);
   if (jvector == NULL) {

@@ -5,7 +5,7 @@
 #include "json_member.h"
 
 /** {@inheritdoc} */
-char *matrix_serialize(struct matrix *object) {
+char *matrix_serialize(const struct matrix *object) {
   // Generates a JSON representation of the given Matrix object.
   struct json *jobject = matrix_serialize_to_json(object);
   if (jobject == NULL) {
@@ -20,7 +20,7 @@ char *matrix_serialize(struct matrix *object) {
 }
 
 /** {@inheritdoc} */
-struct json *matrix_serialize_to_json(struct matrix *object) {
+struct json *matrix_serialize_to_json(const struct matrix *object) {
   // Check if NULL matrix object passed for serialization.
   if (object == NULL) {
     return NULL;
@@ -66,7 +66,7 @@ struct json *matrix_serialize_to_json(struct matrix *object) {
 }
 
 /** {@inheritdoc} */
-struct json *matrix_serialize_to_json_object(const char *key, struct matrix *object) {
+struct json *matrix_serialize_to_json_object(const char *key, const struct matrix *object) {
   // Serialize the matrix to JSON.
   struct json *jmatrix = matrix_serialize_to_json(object);
   if (jmatrix == NULL) {

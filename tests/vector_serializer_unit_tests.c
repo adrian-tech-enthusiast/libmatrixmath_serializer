@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
+#include <string.h>
 #include <allocator.h>
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
@@ -471,6 +472,58 @@ static int vector_unserialize_too_many_members_tests(void) {
   return unit_test_report("vector_unserialize_from_json_object()", is_refused, "an array without an end is refused");
 }
 
+/**
+ * Tests that the vector writers take a pointer to const.
+ *
+ * Each writer is called with a pointer to const, and gives the same text as
+ * a mutable call would. Without the const in the parameter, the call loses
+ * const and the build refuses it.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int vector_serialize_const_tests(void) {
+  printf("------------ Vector Serialize Const Tests. ------------\n");
+  // Create a vector of two values.
+  struct vector *mutable_object = vector_create(2);
+  if (mutable_object == NULL) {
+    return unit_test_report("vector_create()", 0, "the vector is not created");
+  }
+  // Both positions are inside the vector, so no call can fail.
+  (void)vector_set(mutable_object, 0, 1.5);
+  (void)vector_set(mutable_object, 1, 2.5);
+  // Only the const pointer is passed to the writers.
+  const struct vector *object = mutable_object;
+  int failures = 0;
+  // The plain text.
+  char *text = vector_serialize(object);
+  int text_is_right = text != NULL && strcmp(text, "[1.5,2.5]") == 0;
+  failures += unit_test_report("vector_serialize()", text_is_right, "a const vector gives its text");
+  allocator_free(text);
+  // The JSON tree, checked as its text.
+  struct json *jobject = vector_serialize_to_json(object);
+  char *json_text = NULL;
+  if (jobject != NULL) {
+    json_text = json_encode(jobject);
+  }
+  int json_is_right = json_text != NULL && strcmp(json_text, "[1.5,2.5]") == 0;
+  failures += unit_test_report("vector_serialize_to_json()", json_is_right, "a const vector gives its JSON");
+  allocator_free(json_text);
+  json_destroy(jobject);
+  // The keyed JSON object, checked as its text.
+  struct json *keyed = vector_serialize_to_json_object("vector", object);
+  char *keyed_text = NULL;
+  if (keyed != NULL) {
+    keyed_text = json_encode(keyed);
+  }
+  int keyed_is_right = keyed_text != NULL && strcmp(keyed_text, "{\"vector\":[1.5,2.5]}") == 0;
+  failures += unit_test_report("vector_serialize_to_json_object()", keyed_is_right, "a const vector gives its JSON object");
+  allocator_free(keyed_text);
+  json_destroy(keyed);
+  vector_destroy(mutable_object);
+  return failures;
+}
+
 /** {@inheritdoc} */
 int vector_serializer_tests(void) {
   int failures = 0;
@@ -485,5 +538,6 @@ int vector_serializer_tests(void) {
   failures += vector_unserialize_refusal_tests();
   failures += vector_unserialize_built_tree_tests();
   failures += vector_serialize_non_finite_tests();
+  failures += vector_serialize_const_tests();
   return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

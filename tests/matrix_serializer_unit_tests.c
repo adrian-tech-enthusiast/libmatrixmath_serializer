@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
+#include <string.h>
 #include <allocator.h>
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
@@ -473,6 +474,56 @@ static int matrix_unserialize_too_many_members_tests(void) {
   return failures;
 }
 
+/**
+ * Tests that the matrix writers take a pointer to const.
+ *
+ * Each writer is called with a pointer to const, and gives the same text as
+ * a mutable call would. Without the const in the parameter, the call loses
+ * const and the build refuses it.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int matrix_serialize_const_tests(void) {
+  printf("------------ Matrix Serialize Const Tests. ------------\n");
+  // Create a matrix of two rows of two values.
+  const double values[] = {1.5, 2.5, 3.5, 4.5};
+  struct matrix *mutable_object = matrix_from_array(values, 2, 2);
+  if (mutable_object == NULL) {
+    return unit_test_report("matrix_create()", 0, "the matrix is not created");
+  }
+  // Only the const pointer is passed to the writers.
+  const struct matrix *object = mutable_object;
+  int failures = 0;
+  // The plain text.
+  char *text = matrix_serialize(object);
+  int text_is_right = text != NULL && strcmp(text, "[[1.5,2.5],[3.5,4.5]]") == 0;
+  failures += unit_test_report("matrix_serialize()", text_is_right, "a const matrix gives its text");
+  allocator_free(text);
+  // The JSON tree, checked as its text.
+  struct json *jobject = matrix_serialize_to_json(object);
+  char *json_text = NULL;
+  if (jobject != NULL) {
+    json_text = json_encode(jobject);
+  }
+  int json_is_right = json_text != NULL && strcmp(json_text, "[[1.5,2.5],[3.5,4.5]]") == 0;
+  failures += unit_test_report("matrix_serialize_to_json()", json_is_right, "a const matrix gives its JSON");
+  allocator_free(json_text);
+  json_destroy(jobject);
+  // The keyed JSON object, checked as its text.
+  struct json *keyed = matrix_serialize_to_json_object("matrix", object);
+  char *keyed_text = NULL;
+  if (keyed != NULL) {
+    keyed_text = json_encode(keyed);
+  }
+  int keyed_is_right = keyed_text != NULL && strcmp(keyed_text, "{\"matrix\":[[1.5,2.5],[3.5,4.5]]}") == 0;
+  failures += unit_test_report("matrix_serialize_to_json_object()", keyed_is_right, "a const matrix gives its JSON object");
+  allocator_free(keyed_text);
+  json_destroy(keyed);
+  matrix_destroy(mutable_object);
+  return failures;
+}
+
 /** {@inheritdoc} */
 int matrix_serializer_tests(void) {
   int failures = 0;
@@ -487,5 +538,6 @@ int matrix_serializer_tests(void) {
   failures += matrix_unserialize_v1_file_tests();
   failures += matrix_unserialize_refusal_tests();
   failures += matrix_serialize_non_finite_tests();
+  failures += matrix_serialize_const_tests();
   return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

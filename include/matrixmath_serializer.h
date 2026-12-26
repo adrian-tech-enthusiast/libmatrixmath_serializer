@@ -27,7 +27,7 @@
  * The string is a JSON array, such as [1.5,2]. Every number has the digits it
  * needs to read back exactly the same.
  *
- * @param struct vector *object
+ * @param const struct vector *object
  *   The Vector object to serialize.
  *
  * @return char*
@@ -35,14 +35,14 @@
  *   frees it with allocator_free(). Returns NULL when the object is NULL, when an
  *   element is a NaN or an infinity, which JSON cannot write, or when memory runs out.
  */
-char *vector_serialize(struct vector *object);
+char *vector_serialize(const struct vector *object);
 
 /**
  * Generates a JSON representation of the given Vector object.
  *
  * This function serializes a Vector object into a JSON format.
  *
- * @param struct vector *object
+ * @param const struct vector *object
  *   The Vector object to serialize.
  *
  * @return struct json*
@@ -50,7 +50,7 @@ char *vector_serialize(struct vector *object);
  *   or NULL when the object is NULL, an element is a NaN or an infinity, or memory
  *   runs out.
  */
-struct json *vector_serialize_to_json(struct vector *object);
+struct json *vector_serialize_to_json(const struct vector *object);
 
 /**
  * Serializes a vector to a JSON object.
@@ -61,13 +61,13 @@ struct json *vector_serialize_to_json(struct vector *object);
  *
  * @param const char *key
  *   Name of the JSON key for the serialized vector.
- * @param struct vector *object
+ * @param const struct vector *object
  *   Pointer to the vector containing the data to serialize.
  *
  * @return struct json*
  *   Returns a pointer to the created JSON object on success, or NULL on failure.
  */
-struct json *vector_serialize_to_json_object(const char *key, struct vector *object);
+struct json *vector_serialize_to_json_object(const char *key, const struct vector *object);
 
 /**
  * Creates a Vector object from the given serialized data string.
@@ -147,7 +147,7 @@ int vector_set_from_json_object(struct vector *destination, const char *key, str
  * The string is a JSON array of rows, such as [[1.5,2],[3,4]]. Every number has the digits it
  * needs to read back exactly the same.
  *
- * @param struct matrix *object
+ * @param const struct matrix *object
  *   The Matrix object to serialize.
  *
  * @return char*
@@ -155,14 +155,14 @@ int vector_set_from_json_object(struct vector *destination, const char *key, str
  *   frees it with allocator_free(). Returns NULL when the object is NULL, when an
  *   element is a NaN or an infinity, which JSON cannot write, or when memory runs out.
  */
-char *matrix_serialize(struct matrix *object);
+char *matrix_serialize(const struct matrix *object);
 
 /**
  * Generates a JSON representation of the given Matrix object.
  *
  * This function serializes a Matrix object into a JSON format.
  *
- * @param struct matrix *object
+ * @param const struct matrix *object
  *   The Matrix object to serialize.
  *
  * @return struct json*
@@ -170,7 +170,7 @@ char *matrix_serialize(struct matrix *object);
  *   or NULL when the object is NULL, an element is a NaN or an infinity, or memory
  *   runs out.
  */
-struct json *matrix_serialize_to_json(struct matrix *object);
+struct json *matrix_serialize_to_json(const struct matrix *object);
 
 /**
  * Serializes a matrix to a JSON object.
@@ -181,13 +181,13 @@ struct json *matrix_serialize_to_json(struct matrix *object);
  *
  * @param const char *key
  *   Name of the JSON key for the serialized matrix.
- * @param struct matrix *object
+ * @param const struct matrix *object
  *   Pointer to the matrix containing the data to serialize.
  *
  * @return struct json*
  *   Returns a pointer to the created JSON object on success, or NULL on failure.
  */
-struct json *matrix_serialize_to_json_object(const char *key, struct matrix *object);
+struct json *matrix_serialize_to_json_object(const char *key, const struct matrix *object);
 
 /**
  * Creates a Matrix object object from the given serialized data string.
