@@ -563,7 +563,7 @@ static int damaged_vector_reader(const char *text, size_t length, void *context)
  *   The number of damaged copies that the reader took wrong.
  */
 static int check_damaged_matrix(void) {
-  const char *text = "[[-1.5,0.25,1e3],[2.5,-3.5,4.5]]";
+  const char *text = "[[-1.5,0.25,2.5],[-3.5,4.5,1e308]]";
   size_t length = strlen(text);
   return unit_test_damaged_texts("every damaged copy of a matrix", text, length, damaged_matrix_reader, NULL);
 }
@@ -577,7 +577,7 @@ static int check_damaged_matrix(void) {
  *   The number of damaged copies that the reader took wrong.
  */
 static int check_damaged_vector(void) {
-  const char *text = "[\"1.5\",\"-2.5\",\"0.25\",\"1e3\"]";
+  const char *text = "[\"1.5\",\"-2.5\",\"0.25\",\"1e308\"]";
   size_t length = strlen(text);
   return unit_test_damaged_texts("every damaged copy of a vector", text, length, damaged_vector_reader, NULL);
 }
