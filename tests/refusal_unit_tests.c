@@ -341,6 +341,14 @@ static int check_missing_json_arguments(void) {
 }
 
 /**
+ * How many copies each reader takes. The text as it is comes last and counts too. When a
+ * number changes, a reader is stricter or less strict than before: look whether that is
+ * right.
+ */
+#define TAKEN_MATRICES 50
+#define TAKEN_VECTORS 38
+
+/**
  * Copies a damaged copy into a block with a zero byte at its end.
  *
  * @param const char *text
@@ -483,13 +491,13 @@ static int vector_round_trip_keeps_text(struct vector *object) {
  * @param size_t length
  *   How many bytes the copy has.
  * @param void *context
- *   Unused: unit_test_damaged_texts() was given NULL for it.
+ *   How many copies were taken so far: a size_t.
  *
  * @return int
  *   0 when the copy is taken or refused as it should be, otherwise 1.
  */
 static int damaged_matrix_reader(const char *text, size_t length, void *context) {
-  (void)context;
+  size_t *taken_count = context;
   // The functions take a C text, so the copy gets a zero byte of its own.
   char *copy = copy_with_end(text, length);
   if (copy == NULL) {
@@ -509,6 +517,7 @@ static int damaged_matrix_reader(const char *text, size_t length, void *context)
     return 1;
   }
   matrix_destroy(object);
+  (*taken_count)++;
   return 0;
 }
 
@@ -525,13 +534,13 @@ static int damaged_matrix_reader(const char *text, size_t length, void *context)
  * @param size_t length
  *   How many bytes the copy has.
  * @param void *context
- *   Unused: unit_test_damaged_texts() was given NULL for it.
+ *   How many copies were taken so far: a size_t.
  *
  * @return int
  *   0 when the copy is taken or refused as it should be, otherwise 1.
  */
 static int damaged_vector_reader(const char *text, size_t length, void *context) {
-  (void)context;
+  size_t *taken_count = context;
   // The functions take a C text, so the copy gets a zero byte of its own.
   char *copy = copy_with_end(text, length);
   if (copy == NULL) {
@@ -551,6 +560,7 @@ static int damaged_vector_reader(const char *text, size_t length, void *context)
     return 1;
   }
   vector_destroy(object);
+  (*taken_count)++;
   return 0;
 }
 
@@ -560,12 +570,17 @@ static int damaged_vector_reader(const char *text, size_t length, void *context)
  * exponent.
  *
  * @return int
- *   The number of damaged copies that the reader took wrong.
+ *   The number of failed cases.
  */
 static int check_damaged_matrix(void) {
   const char *text = "[[-1.5,0.25,2.5],[-3.5,4.5,1e308]]";
   size_t length = strlen(text);
-  return unit_test_damaged_texts("every damaged copy of a matrix", text, length, damaged_matrix_reader, NULL);
+  size_t taken_count = 0;
+  int failures = unit_test_damaged_texts("every damaged copy of a matrix", text, length, damaged_matrix_reader, &taken_count);
+  if (taken_count != TAKEN_MATRICES) {
+    printf("%zu copies of a matrix were taken, and not %d.\n", taken_count, TAKEN_MATRICES);
+  }
+  return failures + unit_test_report("matrix_unserialize()", taken_count == TAKEN_MATRICES, "it takes as many damaged copies as it should");
 }
 
 /**
@@ -574,12 +589,17 @@ static int check_damaged_matrix(void) {
  * fraction and a number with an exponent.
  *
  * @return int
- *   The number of damaged copies that the reader took wrong.
+ *   The number of failed cases.
  */
 static int check_damaged_vector(void) {
   const char *text = "[\"1.5\",\"-2.5\",\"0.25\",\"1e308\"]";
   size_t length = strlen(text);
-  return unit_test_damaged_texts("every damaged copy of a vector", text, length, damaged_vector_reader, NULL);
+  size_t taken_count = 0;
+  int failures = unit_test_damaged_texts("every damaged copy of a vector", text, length, damaged_vector_reader, &taken_count);
+  if (taken_count != TAKEN_VECTORS) {
+    printf("%zu copies of a vector were taken, and not %d.\n", taken_count, TAKEN_VECTORS);
+  }
+  return failures + unit_test_report("vector_unserialize()", taken_count == TAKEN_VECTORS, "it takes as many damaged copies as it should");
 }
 
 /** {@inheritdoc} */
