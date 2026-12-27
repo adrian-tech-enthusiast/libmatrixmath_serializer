@@ -10,7 +10,7 @@
 #include "json_numbers.h"
 
 /** {@inheritdoc} */
-struct json *matrix_to_json(const struct matrix *matrix) {
+struct json* matrix_to_json(const struct matrix *matrix) {
   // libmatrixmath gives no place in a matrix without values, as it creates none for the reader.
   if (matrix_get(matrix, 0, 0) == NULL) {
     return NULL;
@@ -55,13 +55,13 @@ static int rows_have_columns(const struct json *first_row, int column_count) {
  *
  * @param const struct json *first_row
  *   The first row.
- * @param struct matrix *matrix
- *   The matrix.
+ * @param const struct matrix *matrix
+ *   The matrix. Its values are written, and its size stays, so the struct is const.
  *
  * @return int
  *   0 on success, and 1 at the first element that is no number.
  */
-static int read_rows(const struct json *first_row, struct matrix *matrix) {
+static int read_rows(const struct json *first_row, const struct matrix *matrix) {
   int index = 0;
   for (const struct json *row = first_row; row != NULL; row = json_next(row)) {
     double *values = matrix_get(matrix, index, 0);
@@ -74,7 +74,7 @@ static int read_rows(const struct json *first_row, struct matrix *matrix) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_from_json(const struct json *array) {
+struct matrix* matrix_from_json(const struct json *array) {
   int row_count = matrix_internal_count_elements(array);
   // The first row says how many columns there are.
   const struct json *first_row = json_first_child(array);
@@ -94,7 +94,7 @@ struct matrix *matrix_from_json(const struct json *array) {
 }
 
 /** {@inheritdoc} */
-char *matrix_serialize(const struct matrix *matrix) {
+char* matrix_serialize(const struct matrix *matrix) {
   struct json *array = matrix_to_json(matrix);
   char *text = json_encode(array);
   json_destroy(array);
@@ -102,7 +102,7 @@ char *matrix_serialize(const struct matrix *matrix) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_unserialize(const char *text) {
+struct matrix* matrix_unserialize(const char *text) {
   struct json *array = json_decode(text);
   struct matrix *matrix = matrix_from_json(array);
   json_destroy(array);

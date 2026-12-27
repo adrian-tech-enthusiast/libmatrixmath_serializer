@@ -37,10 +37,10 @@ You need a C compiler, such as `gcc` or `clang`. These libraries come first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v2.2.0) or later | gives the memory, and lets your program replace where it comes from |
-| [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath#installation) | [4.0.0](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v4.0.0) or later | vectors and matrices |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [3.0.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v3.0.0) or later | gives the memory, and lets your program replace where it comes from |
+| [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath#installation) | [4.0.1](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v4.0.1) or later | vectors and matrices |
 | [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [5.1.0](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v5.1.0) or later | reads and builds texts |
-| [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [3.0.0](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v3.0.0) or later | reads and writes files |
+| [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [3.1.1](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v3.1.1) or later | reads and writes files |
 | [libjson](https://github.com/adrian-tech-enthusiast/libjson#installation) | [5.0.0](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v5.0.0) or later | reads and writes JSON |
 
 ## Installation
@@ -130,7 +130,7 @@ reads the weights back into a vector that it has already:
 #include <stdlib.h>
 
 /** Give the text of a model, or NULL. The caller frees it with allocator_free(). */
-static char *write_model(const struct vector *weights) {
+static char* write_model(const struct vector *weights) {
   struct json *model = json_object();
   struct json *name = json_string("first model");
   struct json *numbers = vector_to_json(weights);
