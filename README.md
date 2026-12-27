@@ -181,7 +181,7 @@ It prints:
 Save an example as `my_program.c`, and link it with the library:
 
 ```bash
-gcc -o my_program my_program.c -lmatrixmath_serializer -lmatrixmath -lallocator
+gcc -o my_program my_program.c -lmatrixmath_serializer -lmatrixmath -ljson -lallocator
 ```
 
 ## API
