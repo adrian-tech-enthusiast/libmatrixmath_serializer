@@ -67,8 +67,8 @@ commands install version 3.0.2:
 To put the library into your program instead, link `libmatrixmath_serializer.a` from the same
 release, and after it `libmatrixmath.a`, `libjson.a`, `libfile.a`, `libstr.a` and `liballocator.a`,
 in this order, with `-lm` at the end. To build both yourself, clone the repository, run
-`.github/build.sh`, and then `sudo .github/build.sh install`, which writes to `/usr/local`, or to the
-folder in `PREFIX`.
+`.github/build.sh`, and then `sudo .github/build.sh install`, which writes to `/usr/local`, or to
+the folder in `PREFIX`.
 
 ## Usage
 
