@@ -7,7 +7,7 @@
 #include <json.h>
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
-#include "../src/json_member.h"
+#include "../src/json_numbers.h"
 #include "refusal_unit_tests.h"
 
 /**
@@ -330,11 +330,11 @@ static int check_missing_json_arguments(void) {
   struct json *number = json_number(1.5);
   double value = DESTINATION_VALUE;
   int failures = 0;
-  int status = matrix_json_member_to_double(NULL, &value);
+  int status = matrix_internal_number_from_json(NULL, &value);
   failures += unit_test_report("refusals", status == 1 && value == DESTINATION_VALUE, "a missing member is refused");
-  status = matrix_json_member_to_double(number, NULL);
+  status = matrix_internal_number_from_json(number, NULL);
   failures += unit_test_report("refusals", status == 1, "a missing place for the number is refused");
-  status = matrix_json_members_count(number, NULL);
+  status = matrix_internal_count_members(number, NULL);
   failures += unit_test_report("refusals", status == 1, "a missing place for the count is refused");
   json_destroy(number);
   return failures;
