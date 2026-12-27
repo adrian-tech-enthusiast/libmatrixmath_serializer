@@ -1,0 +1,197 @@
+/**
+ * @file texts_unit_tests.c
+ * @brief The tests that read texts, and write again what they got.
+ */
+
+#include <locale.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <allocator.h>
+#include <test.h>
+#include "../include/matrixmath_serializer.h"
+#include "texts_unit_tests.h"
+
+/**
+ * The room for the name of a check.
+ */
+#define NAME_SIZE 128
+
+/**
+ * A text, and what the library makes of it. Both readers get each text.
+ */
+struct text_case {
+
+  /**
+   * What the text shows.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The text, or NULL.
+   *
+   * @var const char *text.
+   */
+  const char *text;
+
+  /**
+   * How the library writes the vector that it read; NULL when the text is no vector.
+   *
+   * @var const char *vector.
+   */
+  const char *vector;
+
+  /**
+   * How the library writes the matrix that it read; NULL when the text is no matrix.
+   *
+   * @var const char *matrix.
+   */
+  const char *matrix;
+};
+
+/**
+ * The texts.
+ */
+static const struct text_case text_cases[] = {
+  /**
+   * A vector.
+   */
+  {.name = "three numbers", .text = "[1.5,-0.25,2]", .vector = "[1.5,-0.25,2]"},
+  {.name = "one number", .text = "[7]", .vector = "[7]"},
+  {.name = "white space and exponents", .text = " [ 1e3 ,\n\t2.5E-1 ]\r\n", .vector = "[1000,0.25]"},
+  {.name = "strings, as version 1 wrote them", .text = "[\"1.5000000000000\",\"-0.2500000000000\"]", .vector = "[1.5,-0.25]"},
+  {.name = "a number and a string", .text = "[1,\"2.5\"]", .vector = "[1,2.5]"},
+  {.name = "a zero with a sign", .text = "[-0,0,\"-0\"]", .vector = "[-0,0,-0]"},
+  {.name = "numbers that are too small", .text = "[1e-400,-1e-400,\"1e-400\"]", .vector = "[0,-0,0]"},
+  {.name = "a whole number above 2^53", .text = "[9007199254740993,\"9007199254740993\"]", .vector = "[9007199254740992,9007199254740992]"},
+
+  /**
+   * A matrix.
+   */
+  {.name = "two rows of three numbers", .text = "[[1,2,3],[4,5,6.5]]", .matrix = "[[1,2,3],[4,5,6.5]]"},
+  {.name = "three rows of one number", .text = "[[1],[2],[3]]", .matrix = "[[1],[2],[3]]"},
+  {.name = "a matrix of one number", .text = "[[7]]", .matrix = "[[7]]"},
+  {.name = "rows of strings, as version 1 wrote them", .text = "[[\"1.5000000000000\"],[\"-0.2500000000000\"]]", .matrix = "[[1.5],[-0.25]]"},
+
+  /**
+   * No JSON, or something else than an array.
+   */
+  {.name = "no text", .text = NULL},
+  {.name = "an empty text", .text = ""},
+  {.name = "an array that doesn't end", .text = "[1"},
+  {.name = "a bracket too many", .text = "[1]]"},
+  {.name = "a comma too many", .text = "[1,]"},
+  {.name = "a null", .text = "null"},
+  {.name = "a number", .text = "7"},
+  {.name = "a string", .text = "\"1\""},
+  {.name = "an object with a number", .text = "{\"a\":1}"},
+  {.name = "an object with a vector", .text = "{\"a\":[1]}"},
+  {.name = "an object without members", .text = "{}"},
+
+  /**
+   * Elements that are no numbers.
+   */
+  {.name = "an empty array", .text = "[]"},
+  {.name = "a null as an element", .text = "[null]"},
+  {.name = "a null behind a number", .text = "[1,null]"},
+  {.name = "true as an element", .text = "[true]"},
+  {.name = "an object as an element", .text = "[{}]"},
+  {.name = "an object with a member as an element", .text = "[{\"a\":1}]"},
+  {.name = "a row behind a number", .text = "[1,[2]]"},
+  {.name = "an empty string", .text = "[\"\"]"},
+  {.name = "a word", .text = "[\"abc\"]"},
+  {.name = "a string with letters behind the number", .text = "[\"12abc\"]"},
+  {.name = "a string with a space before the number", .text = "[\" 1.5\"]"},
+  {.name = "a string with a space behind the number", .text = "[\"1.5 \"]"},
+  {.name = "a string with a comma as its decimal sign", .text = "[\"1,5\"]"},
+  {.name = "a string with hexadecimal digits", .text = "[\"0x10\"]"},
+  {.name = "a string that says nan", .text = "[\"nan\"]"},
+  {.name = "a string that says inf", .text = "[\"inf\"]"},
+  {.name = "a number that is too large", .text = "[1e999]"},
+  {.name = "a string with a number that is too large", .text = "[\"1e999\"]"},
+
+  /**
+   * Rows that make no matrix.
+   */
+  {.name = "a row without numbers", .text = "[[]]"},
+  {.name = "two rows without numbers", .text = "[[],[]]"},
+  {.name = "a second row without numbers", .text = "[[1,2],[]]"},
+  {.name = "a second row that is shorter", .text = "[[1,2],[3]]"},
+  {.name = "a second row that is longer", .text = "[[1],[2,3]]"},
+  {.name = "a number where the second row belongs", .text = "[[1],2]"},
+  {.name = "an object where the second row belongs", .text = "[[1],{\"a\":2}]"},
+  {.name = "a null as the last number of a matrix", .text = "[[1,2],[3,null]]"},
+  {.name = "an array where a number of a matrix belongs", .text = "[[[1]]]"},
+  {.name = "a word in a row", .text = "[[\"abc\"]]"},
+  {.name = "a number that is too large in a row", .text = "[[1e999]]"},
+};
+
+/**
+ * Give both readers a text, and compare what is written again.
+ *
+ * @param const struct text_case *test
+ *   The text with both answers.
+ * @param const char *language
+ *   What the lines call the language of the program.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_text(const struct text_case *test, const char *language) {
+  struct vector *vector = vector_unserialize(test->text);
+  char *vector_text = vector_serialize(vector);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "%s, %s: the vector", test->name, language);  // Each name fits, here and below.
+  int failure_count = unit_test_text(name, vector_text, test->vector);
+  // A reader that takes more than it should doesn't hide behind a writer that refuses it.
+  failure_count += unit_test_report(name, (vector == NULL) == (test->vector == NULL), "taken or refused as it has to be");
+  allocator_free(vector_text);
+  vector_destroy(vector);
+
+  struct matrix *matrix = matrix_unserialize(test->text);
+  char *matrix_text = matrix_serialize(matrix);
+  (void)snprintf(name, sizeof(name), "%s, %s: the matrix", test->name, language);
+  failure_count += unit_test_text(name, matrix_text, test->matrix);
+  failure_count += unit_test_report(name, (matrix == NULL) == (test->matrix == NULL), "taken or refused as it has to be");
+  allocator_free(matrix_text);
+  matrix_destroy(matrix);
+  return failure_count;
+}
+
+/**
+ * Check every text.
+ *
+ * @param const char *language
+ *   What the lines call the language of the program.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_texts(const char *language) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(text_cases) / sizeof(text_cases[0]); i++) {
+    failure_count += check_text(&text_cases[i], language);
+  }
+  return failure_count;
+}
+
+/** {@inheritdoc} */
+int run_texts_unit_tests(void) {
+  int failure_count = check_texts("in the first language");
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
+/** {@inheritdoc} */
+int run_spanish_unit_tests(void) {
+  const char *language = setlocale(LC_ALL, "es_ES.utf8");
+  const struct lconv *signs = localeconv();
+  int is_spanish = language != NULL && strcmp(signs->decimal_point, ",") == 0;
+  int failure_count = unit_test_report("setlocale()", is_spanish, "the program is set to Spanish");
+  failure_count += check_texts("in Spanish");
+  const char *first_language = setlocale(LC_ALL, "C");
+  failure_count += unit_test_report("setlocale()", first_language != NULL, "the program goes back to its first language");
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+}

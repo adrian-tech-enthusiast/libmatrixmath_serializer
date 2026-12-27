@@ -1,10 +1,12 @@
 /**
  * @file json_numbers.h
- * @brief A list of numbers as a JSON array. A vector is one such list, and each row of a matrix is one.
+ * @brief A list of numbers as a JSON array. A vector is one such list, and each row of a matrix is
+ *   one.
  */
 #ifndef JSON_NUMBERS_H
 #define JSON_NUMBERS_H
 
+#include <stddef.h>
 #include <json.h>
 
 /**
@@ -13,74 +15,49 @@
  * @param const double *values
  *   The numbers.
  * @param int count
- *   How many there are. Without any, the array is empty.
+ *   How many there are.
  *
  * @return struct json*
- *   The array, which json_destroy() frees. NULL when a number is a NaN or an infinity,
- *   which JSON can't write (RFC 8259, section 6), or without memory.
+ *   The array. NULL when a number is a NaN or an infinity, or without memory.
  */
 struct json *matrix_internal_numbers_to_json(const double *values, int count);
 
 /**
- * Read a list of numbers.
+ * Read the numbers of a JSON array.
  *
- * @param struct json *first
- *   The first member of the list.
+ * @param const struct json *array
+ *   The array.
  * @param double *values
- *   The place for the numbers, with room for each member.
+ *   The place for the numbers, with room for each element.
  *
  * @return int
- *   0 on success, and 1 at the first member that isn't a number. The places before it are
- *   written then.
+ *   0 on success, and 1 at the first element that is no number. The places before it are written
+ *   then.
  */
-int matrix_internal_numbers_from_json(struct json *first, double *values);
+int matrix_internal_numbers_from_json(const struct json *array, double *values);
 
 /**
- * Turn one member of a list into a double.
+ * Turn a number of elements into an int, in which a vector and a matrix count.
  *
- * A string is accepted when all of it is one finite number, so the files of version 1 still
- * load. "12abc", " 12", "nan" and an empty string are refused.
- *
- * @param struct json *member
- *   The member.
- * @param double *value
- *   The place for the number. It changes on success only.
+ * @param size_t count
+ *   The number of elements.
  *
  * @return int
- *   0 on success. 1 when a pointer is NULL, or when the member is no finite number: also a
- *   null, a boolean, an array or an object.
+ *   The same number, or 0 when it is larger than INT_MAX. No vector and no matrix has 0 values, so
+ *   0 is refused by the functions that create them.
  */
-int matrix_internal_number_from_json(struct json *member, double *value);
+int matrix_internal_count_to_int(size_t count);
 
 /**
- * Count the members of a list.
+ * Count the elements of a JSON array.
  *
- * A vector and a matrix count in int, so a longer list has no place in them.
- *
- * @param struct json *first
- *   The first member, or NULL for an empty list.
- * @param int *count
- *   The place for the number of members. It changes on success only.
- *
- * @return int
- *   0 on success. 1 when there are more members than INT_MAX, or when count is NULL.
- */
-int matrix_internal_count_members(struct json *first, int *count);
-
-/**
- * Count the members of a JSON array that has at least one.
- *
- * A vector needs a value, and a matrix a row and a column.
- *
- * @param struct json *array
+ * @param const struct json *array
  *   The node, or NULL.
- * @param int *count
- *   The place for the number of members. It changes on success only.
  *
  * @return int
- *   0 on success. 1 when the node is missing, isn't an array, is empty, or has more
- *   members than INT_MAX.
+ *   Their number. 0 when there is none, when there are more than INT_MAX, or when the node is
+ *   missing or no array.
  */
-int matrix_internal_count_array(struct json *array, int *count);
+int matrix_internal_count_elements(const struct json *array);
 
 #endif // JSON_NUMBERS_H

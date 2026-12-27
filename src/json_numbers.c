@@ -5,7 +5,8 @@
 
 #include <float.h>
 #include <limits.h>
-#include <math.h>
+#include <stddef.h>
+#include <json.h>
 #include <strutils.h>
 #include "json_numbers.h"
 
@@ -13,93 +14,50 @@
  * What the library assumes about the machine. A compiler that has it otherwise
  * stops here with the message.
  */
-_Static_assert(INT_MAX == 2147483647, "libmatrixmath_serializer needs an int of 32 bits: it counts the rows, the columns and the members of an array");
+_Static_assert(INT_MAX == 2147483647, "libmatrixmath_serializer needs an int of 32 bits: it counts the rows, the columns and the elements of an array");
 _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libmatrixmath_serializer needs the usual double of 64 bits (IEEE 754): a number must read back the same on every machine");
-
-/**
- * Add a number to the end of an array.
- *
- * @param struct json *numbers
- *   The array.
- * @param double value
- *   The number.
- *
- * @return int
- *   0 on success. 1 for a NaN or an infinity, or without memory.
- */
-static int add_number(struct json *numbers, double value) {
-  // JSON has no form for them (RFC 8259, section 6).
-  if (isfinite(value) == 0) {
-    return 1;
-  }
-  struct json *number = json_number(value);
-  if (number == NULL) {
-    return 1;
-  }
-  // An array takes every value without a key, so the call can't fail.
-  (void)json_push(numbers, number);
-  return 0;
-}
 
 /** {@inheritdoc} */
 struct json *matrix_internal_numbers_to_json(const double *values, int count) {
-  struct json *numbers = json_array();
-  if (numbers == NULL) {
+  struct json *array = json_array();
+  int status = 0;
+  for (int i = 0; i < count && status == 0; i++) {
+    // There is no node for a NaN or an infinity, and a missing node is refused.
+    struct json *number = json_number(values[i]);
+    status = json_array_add(array, number);
+  }
+  if (status != 0) {
+    json_destroy(array);
     return NULL;
   }
-  for (int i = 0; i < count; i++) {
-    if (add_number(numbers, values[i]) != 0) {
-      json_destroy(numbers);
-      return NULL;
-    }
-  }
-  return numbers;
+  return array;
 }
 
 /**
- * Turn a JSON number into a double.
+ * Read one number.
  *
- * A decoded text has no NaN and no infinity, but a tree that a program built can have one.
- *
- * @param struct json *member
- *   The node, of type JSON_NUMBER.
+ * @param const struct json *node
+ *   The number, or a string that is one, as version 1 wrote it.
  * @param double *value
  *   The place for the number. It changes on success only.
  *
  * @return int
- *   0 on success. 1 when the node has no value, or one that isn't finite.
+ *   0 on success. 1 when the node is something else, or a string that isn't one finite number.
  */
-static int read_number_node(struct json *member, double *value) {
-  if (member->value == NULL) {
-    return 1;
+static int read_number(const struct json *node, double *value) {
+  const char *text = json_node_to_text(node);
+  if (text == NULL) {
+    return json_node_to_double(node, value);
   }
-  double stored_value = json_value_to_double(member->value);
-  if (isfinite(stored_value) == 0) {
-    return 1;
-  }
-  *value = stored_value;
-  return 0;
+  enum st_number_status status = st_parse_double(text, value);
+  return status != ST_NUMBER_READ;
 }
 
 /** {@inheritdoc} */
-int matrix_internal_number_from_json(struct json *member, double *value) {
-  if (member == NULL || value == NULL) {
-    return 1;
-  }
-  if (member->type == JSON_NUMBER) {
-    return read_number_node(member, value);
-  }
-  if (member->type == JSON_STRING) {
-    return st_parse_double(member->value, value);
-  }
-  return 1;
-}
-
-/** {@inheritdoc} */
-int matrix_internal_numbers_from_json(struct json *first, double *values) {
+int matrix_internal_numbers_from_json(const struct json *array, double *values) {
   int index = 0;
-  for (struct json *member = first; member != NULL; member = member->next) {
-    if (matrix_internal_number_from_json(member, &values[index]) != 0) {
+  for (const struct json *node = json_first_child(array); node != NULL; node = json_next(node)) {
+    if (read_number(node, &values[index]) != 0) {
       return 1;
     }
     index++;
@@ -108,25 +66,16 @@ int matrix_internal_numbers_from_json(struct json *first, double *values) {
 }
 
 /** {@inheritdoc} */
-int matrix_internal_count_members(struct json *first, int *count) {
-  if (count == NULL) {
-    return 1;
-  }
-  int members_seen = 0;
-  for (struct json *member = first; member != NULL; member = member->next) {
-    if (members_seen == INT_MAX) {
-      return 1;
-    }
-    members_seen++;
-  }
-  *count = members_seen;
-  return 0;
+int matrix_internal_count_to_int(size_t count) {
+  return (count > INT_MAX) ? 0 : (int)count;
 }
 
 /** {@inheritdoc} */
-int matrix_internal_count_array(struct json *array, int *count) {
-  if (array == NULL || array->type != JSON_ARRAY || array->value == NULL) {
-    return 1;
+int matrix_internal_count_elements(const struct json *array) {
+  // An object has children too, but they are no elements.
+  if (json_type(array) != JSON_ARRAY) {
+    return 0;
   }
-  return matrix_internal_count_members(array->value, count);
+  size_t count = json_count(array);
+  return matrix_internal_count_to_int(count);
 }

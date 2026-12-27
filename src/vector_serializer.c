@@ -1,7 +1,6 @@
 /**
  * @file vector_serializer.c
- * @brief A vector as JSON: an array of its numbers. First as a node, then as a text, then as a member with
- *   a key.
+ * @brief A vector as JSON: an array of its numbers. First as a node, then as a text.
  */
 
 #include <stddef.h>
@@ -10,85 +9,41 @@
 #include "json_numbers.h"
 
 /** {@inheritdoc} */
-struct json *vector_serialize_to_json(const struct vector *object) {
-  if (object == NULL) {
+struct json *vector_to_json(const struct vector *vector) {
+  // libmatrixmath gives no place in a vector without values, as it creates none for the reader.
+  const double *values = vector_get(vector, 0);
+  if (values == NULL) {
     return NULL;
   }
-  return matrix_internal_numbers_to_json(object->items, object->capacity);
+  return matrix_internal_numbers_to_json(values, vector->count);
 }
 
 /** {@inheritdoc} */
-struct vector *vector_unserialize_from_json_object(struct json *jobject) {
-  int count = 0;
-  if (matrix_internal_count_array(jobject, &count) != 0) {
+struct vector *vector_from_json(const struct json *array) {
+  int count = matrix_internal_count_elements(array);
+  struct vector *vector = vector_create(count);
+  if (vector == NULL) {
     return NULL;
   }
-  struct vector *vector_object = vector_create(count);
-  if (vector_object == NULL) {
+  if (matrix_internal_numbers_from_json(array, vector->items) != 0) {
+    vector_destroy(vector);
     return NULL;
   }
-  if (matrix_internal_numbers_from_json(jobject->value, vector_object->items) != 0) {
-    vector_destroy(vector_object);
-    return NULL;
-  }
-  return vector_object;
+  return vector;
 }
 
 /** {@inheritdoc} */
-char *vector_serialize(const struct vector *object) {
-  struct json *numbers = vector_serialize_to_json(object);
-  if (numbers == NULL) {
-    return NULL;
-  }
-  char *text = json_encode(numbers);
-  json_destroy(numbers);
+char *vector_serialize(const struct vector *vector) {
+  struct json *array = vector_to_json(vector);
+  char *text = json_encode(array);
+  json_destroy(array);
   return text;
 }
 
 /** {@inheritdoc} */
-struct vector *vector_unserialize(const char *data) {
-  if (data == NULL) {
-    return NULL;
-  }
-  struct json *numbers = json_decode(data);
-  if (numbers == NULL) {
-    return NULL;
-  }
-  struct vector *vector_object = vector_unserialize_from_json_object(numbers);
-  json_destroy(numbers);
-  return vector_object;
-}
-
-/** {@inheritdoc} */
-struct json *vector_serialize_to_json_object(const char *key, const struct vector *object) {
-  struct json *numbers = vector_serialize_to_json(object);
-  if (numbers == NULL) {
-    return NULL;
-  }
-  struct json *member = json_object(key, numbers);
-  if (member == NULL) {
-    json_destroy(numbers);
-    return NULL;
-  }
-  return member;
-}
-
-/** {@inheritdoc} */
-struct vector *vector_get_and_unserialize_from_json_object(const char *key, struct json *json_object) {
-  struct json *numbers = json_get_array(json_object, key);
-  if (numbers == NULL) {
-    return NULL;
-  }
-  return vector_unserialize_from_json_object(numbers);
-}
-
-/** {@inheritdoc} */
-int vector_set_from_json_object(struct vector *destination, const char *key, struct json *json_object) {
-  struct vector *source = vector_get_and_unserialize_from_json_object(key, json_object);
-  if (source == NULL) {
-    return 1;
-  }
-  int status = vector_copy(source, destination);
-  vector_destroy(source);
-  return status;
+struct vector *vector_unserialize(const char *text) {
+  struct json *array = json_decode(text);
+  struct vector *vector = vector_from_json(array);
+  json_destroy(array);
+  return vector;
 }
