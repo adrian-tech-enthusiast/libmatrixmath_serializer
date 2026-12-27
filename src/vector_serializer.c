@@ -9,7 +9,7 @@
 #include "json_numbers.h"
 
 /** {@inheritdoc} */
-struct json *vector_to_json(const struct vector *vector) {
+struct json* vector_to_json(const struct vector *vector) {
   // libmatrixmath gives no place in a vector without values, as it creates none for the reader.
   const double *values = vector_get(vector, 0);
   if (values == NULL) {
@@ -19,7 +19,7 @@ struct json *vector_to_json(const struct vector *vector) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_from_json(const struct json *array) {
+struct vector* vector_from_json(const struct json *array) {
   int count = matrix_internal_count_elements(array);
   struct vector *vector = vector_create(count);
   if (vector == NULL) {
@@ -33,7 +33,7 @@ struct vector *vector_from_json(const struct json *array) {
 }
 
 /** {@inheritdoc} */
-char *vector_serialize(const struct vector *vector) {
+char* vector_serialize(const struct vector *vector) {
   struct json *array = vector_to_json(vector);
   char *text = json_encode(array);
   json_destroy(array);
@@ -41,7 +41,7 @@ char *vector_serialize(const struct vector *vector) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_unserialize(const char *text) {
+struct vector* vector_unserialize(const char *text) {
   struct json *array = json_decode(text);
   struct vector *vector = vector_from_json(array);
   json_destroy(array);

@@ -20,7 +20,7 @@
  * @return struct json*
  *   The array. NULL when a number is a NaN or an infinity, or without memory.
  */
-struct json *matrix_internal_numbers_to_json(const double *values, int count);
+struct json* matrix_internal_numbers_to_json(const double *values, int count);
 
 /**
  * Read the numbers of a JSON array.

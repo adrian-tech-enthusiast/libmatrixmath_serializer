@@ -18,7 +18,7 @@ _Static_assert(INT_MAX == 2147483647, "libmatrixmath_serializer needs an int of 
 _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libmatrixmath_serializer needs the usual double of 64 bits (IEEE 754): a number must read back the same on every machine");
 
 /** {@inheritdoc} */
-struct json *matrix_internal_numbers_to_json(const double *values, int count) {
+struct json* matrix_internal_numbers_to_json(const double *values, int count) {
   struct json *array = json_array();
   int status = 0;
   for (int i = 0; i < count && status == 0; i++) {

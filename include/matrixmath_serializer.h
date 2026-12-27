@@ -41,7 +41,7 @@
  * @return struct json*
  *   The array, or NULL. It is the caller's, until an object or another array takes it.
  */
-struct json *vector_to_json(const struct vector *vector);
+struct json* vector_to_json(const struct vector *vector);
 
 /**
  * Create a vector from a JSON array of numbers.
@@ -61,7 +61,7 @@ struct json *vector_to_json(const struct vector *vector);
  *   The vector. NULL when the node is NULL or no array, when the array is empty or has more than
  *   INT_MAX elements, when an element is no number, or without memory.
  */
-struct vector *vector_from_json(const struct json *array);
+struct vector* vector_from_json(const struct json *array);
 
 /**
  * Write a vector as a JSON text.
@@ -72,7 +72,7 @@ struct vector *vector_from_json(const struct json *array);
  * @return char*
  *   The text, which the caller frees with allocator_free(), or NULL.
  */
-char *vector_serialize(const struct vector *vector);
+char* vector_serialize(const struct vector *vector);
 
 /**
  * Create a vector from a JSON text.
@@ -86,7 +86,7 @@ char *vector_serialize(const struct vector *vector);
  * @return struct vector*
  *   The vector. NULL when the text is NULL or no JSON, or vector_from_json() refuses what it says.
  */
-struct vector *vector_unserialize(const char *text);
+struct vector* vector_unserialize(const char *text);
 
 /**
  * Create the JSON array of a matrix: an array of its rows, each of them an array of numbers.
@@ -99,7 +99,7 @@ struct vector *vector_unserialize(const char *text);
  * @return struct json*
  *   The array, or NULL. It is the caller's, until an object or another array takes it.
  */
-struct json *matrix_to_json(const struct matrix *matrix);
+struct json* matrix_to_json(const struct matrix *matrix);
 
 /**
  * Create a matrix from a JSON array of its rows.
@@ -114,7 +114,7 @@ struct json *matrix_to_json(const struct matrix *matrix);
  *   another length than the first one, when there is no row, when there are more than INT_MAX
  *   numbers, when one of them is no number, or without memory.
  */
-struct matrix *matrix_from_json(const struct json *array);
+struct matrix* matrix_from_json(const struct json *array);
 
 /**
  * Write a matrix as a JSON text.
@@ -125,7 +125,7 @@ struct matrix *matrix_from_json(const struct json *array);
  * @return char*
  *   The text, which the caller frees with allocator_free(), or NULL.
  */
-char *matrix_serialize(const struct matrix *matrix);
+char* matrix_serialize(const struct matrix *matrix);
 
 /**
  * Create a matrix from a JSON text.
@@ -136,6 +136,6 @@ char *matrix_serialize(const struct matrix *matrix);
  * @return struct matrix*
  *   The matrix. NULL when the text is NULL or no JSON, or matrix_from_json() refuses what it says.
  */
-struct matrix *matrix_unserialize(const char *text);
+struct matrix* matrix_unserialize(const char *text);
 
 #endif // MATRIXMATH_SERIALIZER_H

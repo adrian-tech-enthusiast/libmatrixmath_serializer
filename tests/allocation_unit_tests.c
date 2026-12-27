@@ -13,7 +13,6 @@
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
 #include "allocation_unit_tests.h"
-#include "test_memory.h"
 
 /**
  * The most rounds of a job, above the number of requests of each one.
@@ -81,9 +80,9 @@ struct memory_job {
   /**
    * Does the job, and destroys everything.
    *
-   * @var allocator_job run.
+   * @var allocator_job_function run.
    */
-  allocator_job run;
+  allocator_job_function run;
 
   /**
    * How often it asks for memory.
@@ -329,7 +328,7 @@ static enum allocator_job_result read_old_vector(void *context) {
  *   The number of checks that failed.
  */
 static int check_job(const struct memory_job *job, struct operands *operands) {
-  struct allocator_counter *counter = test_memory_counter();
+  struct allocator_counter *counter = allocator_counter_of_program();
   struct allocator_counter_report report = allocator_counter_fail_each(counter, job->run, operands, MOST_ROUNDS);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "asks for memory %zu times (%zu)", job->request_count, report.failed_count);  // The room is enough for each number, here and below.

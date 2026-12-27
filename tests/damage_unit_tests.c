@@ -34,7 +34,7 @@
  * @return char*
  *   A text, or NULL.
  */
-typedef char *(*rewrite_function)(const char *text);
+typedef char* (*rewrite_function)(const char *text);
 
 /**
  * What the reader of the copies needs.
@@ -65,7 +65,7 @@ struct damage_test {
  * @return char*
  *   The new text, or NULL.
  */
-static char *rewrite_vector(const char *text) {
+static char* rewrite_vector(const char *text) {
   struct vector *vector = vector_unserialize(text);
   char *new_text = vector_serialize(vector);
   vector_destroy(vector);
@@ -81,7 +81,7 @@ static char *rewrite_vector(const char *text) {
  * @return char*
  *   The new text, or NULL.
  */
-static char *rewrite_matrix(const char *text) {
+static char* rewrite_matrix(const char *text) {
   struct matrix *matrix = matrix_unserialize(text);
   char *new_text = matrix_serialize(matrix);
   matrix_destroy(matrix);
