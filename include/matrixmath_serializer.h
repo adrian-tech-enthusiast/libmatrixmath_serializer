@@ -1,266 +1,141 @@
-#ifndef MATRIXMATH_SERIALIZER_H
-#define MATRIXMATH_SERIALIZER_H
-
-#include <matrixmath.h>
-#include <json.h>
-
 /**
  * @file matrixmath_serializer.h
- * @brief Write vectors and matrices as JSON, and read them back.
+ * @brief Write vectors and matrices as JSON, and read them back with the same bits.
  *
- * What holds for all functions:
+ * A vector is an array of its numbers, such as [1.5,2]. A matrix is an array of its rows, such as
+ * [[1.5,2],[3,4]]. Each of them can be a whole text, or a node of a larger JSON tree of libjson.
  *
- * - Every block that they give comes from liballocator. A text goes back with
- *   allocator_free(), a JSON object with json_destroy(), a vector with
- *   vector_destroy() and a matrix with matrix_destroy(); never with free().
- * - The library prints nothing. A function that fails says so with what it returns.
- * - A vector is a JSON array of numbers, and a matrix is an array of its rows. JSON has
- *   no NaN and no infinity (RFC 8259, section 6), so an object that holds one is refused.
+ * - **Memory:** all of it comes from liballocator. A text goes back with allocator_free(), a node
+ *   with json_destroy(), a vector with vector_destroy() and a matrix with matrix_destroy(); never
+ *   with free().
+ * - **What is refused:** the readers refuse what isn't a vector or a matrix, and the functions that
+ *   write refuse what no reader would take: NULL, an object without values, one that was only set
+ *   to 0, and a NaN or an infinity, which JSON doesn't have (RFC 8259, section 6). The answer is
+ *   NULL then, as it is without memory. The library prints nothing.
+ * - **Numbers:** every finite double comes back with the same bits, also -0. In a text from
+ *   elsewhere, a number that is too large for a double is refused. One that is too small becomes
+ *   the nearest double, or 0, and one with more digits than a double has becomes the nearest one: a
+ *   whole number above 2^53 (9007199254740992) can become its neighbour.
  *
  * @see https://www.rfc-editor.org/rfc/rfc8259
  *   RFC 8259, "The JavaScript Object Notation (JSON) Data Interchange Format", 2017.
  */
+#ifndef MATRIXMATH_SERIALIZER_H
+#define MATRIXMATH_SERIALIZER_H
+
+#include <json.h>
+#include <matrixmath.h>
 
 /**
- * Generates a string representation of the given Vector object.
+ * Create the JSON array of a vector.
  *
- * The string is a JSON array, such as [1.5,2]. Every number has the digits it
- * needs to read back exactly the same.
+ * As a member of an object, it gets its key there. One look at the status is enough, because
+ * json_object_add() refuses a missing node, and frees one that it can't add:
  *
- * @param const struct vector *object
- *   The Vector object to serialize.
+ *   struct json *weights = vector_to_json(vector);
+ *   int status = json_object_add(model, "weights", weights);
+ *
+ * @param const struct vector *vector
+ *   The vector.
+ *
+ * @return struct json*
+ *   The array, or NULL. It is the caller's, until an object or another array takes it.
+ */
+struct json *vector_to_json(const struct vector *vector);
+
+/**
+ * Create a vector from a JSON array of numbers.
+ *
+ * A string that is one finite number, such as "1.5", counts as this number: version 1 of the
+ * library wrote its files so.
+ *
+ * The array can be a member of an object. When there is no such member, there is no vector:
+ *
+ *   const struct json *weights = json_find_node(model, "weights", '\0');
+ *   struct vector *vector = vector_from_json(weights);
+ *
+ * @param const struct json *array
+ *   The array. It stays as it is, and stays the caller's.
+ *
+ * @return struct vector*
+ *   The vector. NULL when the node is NULL or no array, when the array is empty or has more than
+ *   INT_MAX elements, when an element is no number, or without memory.
+ */
+struct vector *vector_from_json(const struct json *array);
+
+/**
+ * Write a vector as a JSON text.
+ *
+ * @param const struct vector *vector
+ *   The vector.
  *
  * @return char*
- *   Returns a string containing a representation of the Vector object. The caller
- *   frees it with allocator_free(). Returns NULL when the object is NULL, when an
- *   element is a NaN or an infinity, which JSON cannot write, or when memory runs out.
+ *   The text, which the caller frees with allocator_free(), or NULL.
  */
-char *vector_serialize(const struct vector *object);
+char *vector_serialize(const struct vector *vector);
 
 /**
- * Generates a JSON representation of the given Vector object.
+ * Create a vector from a JSON text.
  *
- * This function serializes a Vector object into a JSON format.
+ * To learn where a text is wrong, read it with json_decode_with_error(), and give the tree to
+ * vector_from_json().
  *
- * @param const struct vector *object
- *   The Vector object to serialize.
+ * @param const char *text
+ *   The text, which has this array and nothing else.
+ *
+ * @return struct vector*
+ *   The vector. NULL when the text is NULL or no JSON, or vector_from_json() refuses what it says.
+ */
+struct vector *vector_unserialize(const char *text);
+
+/**
+ * Create the JSON array of a matrix: an array of its rows, each of them an array of numbers.
+ *
+ * It becomes a member of an object as the array of vector_to_json() does.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
  *
  * @return struct json*
- *   Returns a JSON object containing a serialized representation of the Vector object,
- *   or NULL when the object is NULL, an element is a NaN or an infinity, or memory
- *   runs out.
+ *   The array, or NULL. It is the caller's, until an object or another array takes it.
  */
-struct json *vector_serialize_to_json(const struct vector *object);
+struct json *matrix_to_json(const struct matrix *matrix);
 
 /**
- * Serializes a vector to a JSON object.
+ * Create a matrix from a JSON array of its rows.
  *
- * This function takes a pointer to a vector and a key for the JSON object,
- * serializes the vector, and creates a JSON object with the given key
- * and the serialized vector.
+ * Its numbers may be strings, as in vector_from_json().
  *
- * @param const char *key
- *   Name of the JSON key for the serialized vector.
- * @param const struct vector *object
- *   Pointer to the vector containing the data to serialize.
+ * @param const struct json *array
+ *   The array. It stays as it is, and stays the caller's.
  *
- * @return struct json*
- *   Returns a pointer to the created JSON object on success, or NULL on failure.
+ * @return struct matrix*
+ *   The matrix. NULL when the node is NULL or no array, when a row is no array, is empty or has
+ *   another length than the first one, when there is no row, when there are more than INT_MAX
+ *   numbers, when one of them is no number, or without memory.
  */
-struct json *vector_serialize_to_json_object(const char *key, const struct vector *object);
+struct matrix *matrix_from_json(const struct json *array);
 
 /**
- * Creates a Vector object from the given serialized data string.
+ * Write a matrix as a JSON text.
  *
- * Each element is a JSON number, or a string that is one finite number, such as
- * ["1.5","2"], which is how version 1 of this library wrote it.
- *
- * @param const char *data
- *   The serialized string.
- *
- * @return struct vector*
- *   The unserialized Vector object, or NULL when the text is NULL or not a JSON array,
- *   holds no numbers, more than INT_MAX of them or an element that is not a finite
- *   number, or memory runs out.
- */
-struct vector *vector_unserialize(const char *data);
-
-/**
- * Unserializes a JSON object into a vector object.
- *
- * The caller keeps the JSON object: this function never frees it, and the caller
- * destroys it once, whether the call succeeds or fails.
- *
- * @param struct json *jobject
- *   Pointer to the JSON object representing the vector.
- *
- * @return struct vector*
- *   Returns a pointer to the newly created vector object, or NULL when the object
- *   is NULL, is not a JSON array, holds no numbers, more than INT_MAX of them or an
- *   element that is not a finite number, or memory runs out.
- */
-struct vector *vector_unserialize_from_json_object(struct json *jobject);
-
-/**
- * Finds and unserializes a vector from a JSON object.
- *
- * This function retrieves a vector from the JSON object based on the provided key.
- *
- * The caller keeps the JSON object: this function never frees it or any node in
- * it, and the caller destroys it once, whether the call succeeds or fails.
- *
- * @param const char *key
- *   Key of the vector to find in the JSON object.
- * @param struct json *json_object
- *   Pointer to the JSON object containing the vectors.
- *
- * @return struct vector*
- *   Pointer to the unserialized vector, or NULL when the key is not found, or its
- *   value is one that vector_unserialize_from_json_object() refuses.
- */
-struct vector *vector_get_and_unserialize_from_json_object(const char *key, struct json *json_object);
-
-/**
- * Retrieves and unserializes a vector from a JSON object, then sets it to the destination vector.
- *
- * This function retrieves a vector from the JSON object, unserializes it, and copies its contents
- * to the destination vector.
- *
- * The caller keeps the JSON object: this function never frees it, and the caller
- * destroys it once, whether the call succeeds or fails.
- *
- * @param struct vector *destination
- *   Pointer to the destination vector where the unserialized data will be stored.
- * @param const char *key
- *   Key of the vector to find in the JSON object.
- * @param struct json *json_object
- *   Pointer to the JSON object containing the vectors.
- *
- * @return int
- *   Returns 0 if successful, otherwise 1 if an error occurred.
- */
-int vector_set_from_json_object(struct vector *destination, const char *key, struct json *json_object);
-
-/**
- * Generates a string representation of the given Matrix object.
- *
- * The string is a JSON array of rows, such as [[1.5,2],[3,4]]. Every number has the digits it
- * needs to read back exactly the same.
- *
- * @param const struct matrix *object
- *   The Matrix object to serialize.
+ * @param const struct matrix *matrix
+ *   The matrix.
  *
  * @return char*
- *   Returns a string containing a representation of the Matrix object. The caller
- *   frees it with allocator_free(). Returns NULL when the object is NULL, when an
- *   element is a NaN or an infinity, which JSON cannot write, or when memory runs out.
+ *   The text, which the caller frees with allocator_free(), or NULL.
  */
-char *matrix_serialize(const struct matrix *object);
+char *matrix_serialize(const struct matrix *matrix);
 
 /**
- * Generates a JSON representation of the given Matrix object.
+ * Create a matrix from a JSON text.
  *
- * This function serializes a Matrix object into a JSON format.
- *
- * @param const struct matrix *object
- *   The Matrix object to serialize.
- *
- * @return struct json*
- *   Returns a JSON object containing a serialized representation of the Matrix object,
- *   or NULL when the object is NULL, an element is a NaN or an infinity, or memory
- *   runs out.
- */
-struct json *matrix_serialize_to_json(const struct matrix *object);
-
-/**
- * Serializes a matrix to a JSON object.
- *
- * This function takes a pointer to a matrix and a key for the JSON object,
- * serializes the matrix, and creates a JSON object with the given key
- * and the serialized matrix.
- *
- * @param const char *key
- *   Name of the JSON key for the serialized matrix.
- * @param const struct matrix *object
- *   Pointer to the matrix containing the data to serialize.
- *
- * @return struct json*
- *   Returns a pointer to the created JSON object on success, or NULL on failure.
- */
-struct json *matrix_serialize_to_json_object(const char *key, const struct matrix *object);
-
-/**
- * Creates a Matrix object object from the given serialized data string.
- *
- * Each element is a JSON number, or a string that is one finite number, such as
- * [["1.5","2"]], which is how version 1 of this library wrote it.
- *
- * @param const char *data
- *   The serialized string.
+ * @param const char *text
+ *   The text, which has this array and nothing else.
  *
  * @return struct matrix*
- *   The unserialized Matrix object, or NULL when the text is NULL or not a JSON array
- *   of rows, a row is empty or differs in length from the others, there are more than
- *   INT_MAX rows, columns or elements, an element is not a finite number, or memory
- *   runs out.
+ *   The matrix. NULL when the text is NULL or no JSON, or matrix_from_json() refuses what it says.
  */
-struct matrix *matrix_unserialize(const char *data);
-
-/**
- * Unserializes a JSON object into a matrix object.
- *
- * The caller keeps the JSON object: this function never frees it, and the caller
- * destroys it once, whether the call succeeds or fails.
- *
- * @param struct json *jobject
- *   Pointer to the JSON object representing the matrix.
- *
- * @return struct matrix*
- *   Returns a pointer to the newly created matrix object, or NULL when the object
- *   is NULL, is not a JSON array of rows, a row is empty or differs in length from
- *   the others, there are more than INT_MAX rows, columns or elements, an element is
- *   not a finite number, or memory runs out.
- */
-struct matrix *matrix_unserialize_from_json_object(struct json *jobject);
-
-/**
- * Finds and unserializes a matrix from a JSON object.
- *
- * This function retrieves a matrix from the JSON object based on the provided key.
- *
- * The caller keeps the JSON object: this function never frees it or any node in
- * it, and the caller destroys it once, whether the call succeeds or fails.
- *
- * @param const char *key
- *   Key of the matrix to find in the JSON object.
- * @param struct json *json_object
- *   Pointer to the JSON object containing the matrices.
- *
- * @return struct matrix*
- *   Pointer to the unserialized matrix, or NULL when the key is not found, or its
- *   value is one that matrix_unserialize_from_json_object() refuses.
- */
-struct matrix *matrix_get_and_unserialize_from_json_object(const char *key, struct json *json_object);
-
-/**
- * Retrieves and unserializes a matrix from a JSON object, then sets it to the destination matrix.
- *
- * This function retrieves a matrix from the JSON object, unserializes it, and copies its contents
- * to the destination matrix.
- *
- * The caller keeps the JSON object: this function never frees it, and the caller
- * destroys it once, whether the call succeeds or fails.
- *
- * @param struct matrix *destination
- *   Pointer to the destination matrix where the unserialized data will be stored.
- * @param const char *key
- *   Key of the matrix to find in the JSON object.
- * @param struct json *json_object
- *   Pointer to the JSON object containing the matrices.
- *
- * @return int
- *   Returns 0 if successful, otherwise 1 if an error occurred.
- */
-int matrix_set_from_json_object(struct matrix *destination, const char *key, struct json *json_object);
+struct matrix *matrix_unserialize(const char *text);
 
 #endif // MATRIXMATH_SERIALIZER_H
