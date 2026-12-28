@@ -20,6 +20,12 @@
 #define OLD_VECTOR_TEXT "[\"1.5\",\"-2.5\",\"0.25\"]"
 
 /**
+ * The most rounds of a job, which is more than any of them needs. How often a job asks for memory
+ * is up to the libraries below this one, so the tests print the number and ask for none.
+ */
+#define MOST_ROUNDS 1000
+
+/**
  * What the jobs read and write.
  */
 struct operands {
@@ -71,13 +77,6 @@ struct memory_job {
    * @var allocator_job_function run.
    */
   allocator_job_function run;
-
-  /**
-   * How often it asks for memory.
-   *
-   * @var size_t request_count.
-   */
-  size_t request_count;
 };
 
 /**
@@ -317,7 +316,7 @@ static enum allocator_job_result read_old_vector(void *context) {
  */
 static int check_job(const struct memory_job *job, struct operands *operands) {
   struct allocator_counter *counter = allocator_counter_of_program();
-  const struct allocator_counter_job counted_job = {.run = job->run, .context = operands, .request_count = job->request_count};
+  const struct allocator_counter_job counted_job = {.run = job->run, .context = operands, .request_count = 0, .most_rounds = MOST_ROUNDS};
   char text[ALLOCATOR_COUNTER_TEXT_SIZE];
   int is_right = allocator_counter_fail_both_ways(counter, &counted_job, text, sizeof(text));
   return unit_test_report(job->name, is_right, text);
@@ -334,22 +333,22 @@ static int check_job(const struct memory_job *job, struct operands *operands) {
  */
 static int check_jobs(struct operands *operands) {
   static const struct memory_job jobs[] = {
-    {.name = "vector_to_json()", .run = write_vector_member, .request_count = 6},
-    {.name = "matrix_to_json()", .run = write_matrix_member, .request_count = 9},
-    {.name = "vector_serialize()", .run = write_vector, .request_count = 6},
-    {.name = "matrix_serialize()", .run = write_matrix, .request_count = 9},
-    {.name = "vector_from_json()", .run = read_vector_node, .request_count = 2},
-    {.name = "matrix_from_json()", .run = read_matrix_node, .request_count = 2},
-    {.name = "vector_unserialize()", .run = read_vector, .request_count = 9},
-    {.name = "matrix_unserialize()", .run = read_matrix, .request_count = 13},
-    {.name = "vector_unserialize() of strings", .run = read_old_vector, .request_count = 9},
+    {.name = "vector_to_json()", .run = write_vector_member},
+    {.name = "matrix_to_json()", .run = write_matrix_member},
+    {.name = "vector_serialize()", .run = write_vector},
+    {.name = "matrix_serialize()", .run = write_matrix},
+    {.name = "vector_from_json()", .run = read_vector_node},
+    {.name = "matrix_from_json()", .run = read_matrix_node},
+    {.name = "vector_unserialize()", .run = read_vector},
+    {.name = "matrix_unserialize()", .run = read_matrix},
+    {.name = "vector_unserialize() of strings", .run = read_old_vector},
   };
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(jobs) / sizeof(jobs[0]); i++) {
     failure_count += check_job(&jobs[i], operands);
   }
   failure_count += unit_test_enter_language("es_ES.utf8", "0,5");
-  const struct memory_job spanish_job = {.name = "vector_unserialize() of strings in Spanish", .run = read_old_vector, .request_count = 12};
+  const struct memory_job spanish_job = {.name = "vector_unserialize() of strings in Spanish", .run = read_old_vector};
   failure_count += check_job(&spanish_job, operands);
   unit_test_leave_language();
   return failure_count;

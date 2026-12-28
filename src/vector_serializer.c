@@ -15,17 +15,19 @@ struct json* vector_to_json(const struct vector *vector) {
   if (values == NULL) {
     return NULL;
   }
-  return matrix_internal_numbers_to_json(values, vector->count);
+  return serializer_internal_numbers_to_json(values, vector->count);
 }
 
 /** {@inheritdoc} */
 struct vector* vector_from_json(const struct json *array) {
-  int count = matrix_internal_count_elements(array);
+  // Something else than an array has 0 elements, and so has an empty one. No vector has 0 elements.
+  int count = serializer_internal_count_elements(array);
   struct vector *vector = vector_create(count);
   if (vector == NULL) {
     return NULL;
   }
-  if (matrix_internal_numbers_from_json(array, vector->items) != 0) {
+  double *values = vector_get(vector, 0);
+  if (serializer_internal_numbers_from_json(array, values) != 0) {
     vector_destroy(vector);
     return NULL;
   }

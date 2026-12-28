@@ -12,6 +12,8 @@
  *   write refuse what no reader would take: NULL, an object without values, one that was only set
  *   to 0, and a NaN or an infinity, which JSON doesn't have (RFC 8259, section 6). The answer is
  *   NULL then, as it is without memory. The library prints nothing.
+ * - **errno:** it isn't a part of the answer. After a NULL it can say EINVAL where memory was
+ *   missing, or nothing at all.
  * - **Numbers:** every finite double comes back with the same bits, also -0. In a text from
  *   elsewhere, a number that is too large for a double is refused. One that is too small becomes
  *   the nearest double, or 0, and one with more digits than a double has becomes the nearest one: a
@@ -48,7 +50,8 @@ struct json* vector_to_json(const struct vector *vector);
  * Create a vector from a JSON array of numbers.
  *
  * A string that is one finite number, such as "1.5", counts as this number: version 1 of the
- * library wrote its files so.
+ * library wrote its files so. st_parse_double() of libstr reads it, which takes some forms that a
+ * number of JSON doesn't have: "+1.5", ".5", "1." and "01".
  *
  * The array can be a member of an object. When there is no such member, there is no vector:
  *

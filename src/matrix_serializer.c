@@ -20,7 +20,7 @@ struct json* matrix_to_json(const struct matrix *matrix) {
   for (int i = 0; i < matrix->rows && status == 0; i++) {
     // The values of a row stand one after the other.
     const double *values = matrix_get(matrix, i, 0);
-    struct json *row = matrix_internal_numbers_to_json(values, matrix->columns);
+    struct json *row = serializer_internal_numbers_to_json(values, matrix->columns);
     status = json_array_add(array, row);
   }
   if (status != 0) {
@@ -43,7 +43,7 @@ struct json* matrix_to_json(const struct matrix *matrix) {
  */
 static int rows_have_columns(const struct json *first_row, int column_count) {
   for (const struct json *row = first_row; row != NULL; row = json_next(row)) {
-    if (matrix_internal_count_elements(row) != column_count) {
+    if (serializer_internal_count_elements(row) != column_count) {
       return 0;
     }
   }
@@ -51,47 +51,49 @@ static int rows_have_columns(const struct json *first_row, int column_count) {
 }
 
 /**
- * Read the rows into a matrix of their size.
+ * Create a matrix from rows that have the same number of elements.
  *
  * @param const struct json *first_row
- *   The first row.
- * @param const struct matrix *matrix
- *   The matrix. Its values are written, and its size stays, so the struct is const.
+ *   The first row, or NULL when there is none.
+ * @param int row_count
+ *   The number of rows.
+ * @param int column_count
+ *   The number of elements in each of them.
  *
- * @return int
- *   0 on success, and 1 at the first element that is no number.
+ * @return struct matrix*
+ *   The matrix. NULL when a count is 0, when an element is no number, or without memory.
  */
-static int read_rows(const struct json *first_row, const struct matrix *matrix) {
-  int index = 0;
-  for (const struct json *row = first_row; row != NULL; row = json_next(row)) {
-    double *values = matrix_get(matrix, index, 0);
-    if (matrix_internal_numbers_from_json(row, values) != 0) {
-      return 1;
-    }
-    index++;
-  }
-  return 0;
-}
-
-/** {@inheritdoc} */
-struct matrix* matrix_from_json(const struct json *array) {
-  int row_count = matrix_internal_count_elements(array);
-
-  // The first row says how many columns there are.
-  const struct json *first_row = json_first_child(array);
-  int column_count = matrix_internal_count_elements(first_row);
-  if (!rows_have_columns(first_row, column_count)) {
-    return NULL;
-  }
+static struct matrix* read_rows(const struct json *first_row, int row_count, int column_count) {
   struct matrix *matrix = matrix_create(row_count, column_count);
   if (matrix == NULL) {
     return NULL;
   }
-  if (read_rows(first_row, matrix) != 0) {
+  int index = 0;
+  int status = 0;
+  for (const struct json *row = first_row; row != NULL && status == 0; row = json_next(row)) {
+    double *values = matrix_get(matrix, index, 0);
+    status = serializer_internal_numbers_from_json(row, values);
+    index++;
+  }
+  if (status != 0) {
     matrix_destroy(matrix);
     return NULL;
   }
   return matrix;
+}
+
+/** {@inheritdoc} */
+struct matrix* matrix_from_json(const struct json *array) {
+  // Something else than an array has 0 rows, and so has an empty one. No matrix has 0 rows.
+  int row_count = serializer_internal_count_elements(array);
+
+  // The first row says how many columns there are.
+  const struct json *first_row = json_first_child(array);
+  int column_count = serializer_internal_count_elements(first_row);
+  if (!rows_have_columns(first_row, column_count)) {
+    return NULL;
+  }
+  return read_rows(first_row, row_count, column_count);
 }
 
 /** {@inheritdoc} */
