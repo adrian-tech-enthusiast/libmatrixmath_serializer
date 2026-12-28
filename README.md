@@ -84,10 +84,10 @@ the folder in `PREFIX`.
 It writes a vector as a text, and reads it back:
 
 ```c
-#include <allocator.h>
-#include <matrixmath_serializer.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <allocator.h>
+#include <matrixmath_serializer.h>
 
 int main(void) {
   struct vector *values = vector_create(2);
@@ -106,7 +106,7 @@ int main(void) {
     const double *copied_numbers = vector_get(copy, 0);
     int is_same = copied_numbers[0] == numbers[0] && copied_numbers[1] == numbers[1];
     printf("%s\n", text);
-    printf("%s\n", is_same ? "The values are the same." : "The values differ.");
+    printf("%s\n", (is_same != 0) ? "The values are the same." : "The values differ.");
   }
   int status = (copy == NULL) ? EXIT_FAILURE : EXIT_SUCCESS;
 
@@ -131,10 +131,10 @@ A program keeps the weights of a model beside its name. It writes both into one 
 reads the weights back into a vector that it has already:
 
 ```c
-#include <allocator.h>
-#include <matrixmath_serializer.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <allocator.h>
+#include <matrixmath_serializer.h>
 
 /** Give the text of a model, or NULL. The caller frees it with allocator_free(). */
 static char* write_model(const struct vector *weights) {
