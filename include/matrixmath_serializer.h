@@ -15,7 +15,7 @@
  * - **Numbers:** every finite double comes back with the same bits, also -0. In a text from
  *   elsewhere, a number that is too large for a double is refused. One that is too small becomes
  *   the nearest double, or 0, and one with more digits than a double has becomes the nearest one: a
- *   whole number above 2^53 (9007199254740992) can become its neighbour.
+ *   whole number above 2^53 (9007199254740992) can become its neighbor.
  *
  * @see https://www.rfc-editor.org/rfc/rfc8259
  *   RFC 8259, "The JavaScript Object Notation (JSON) Data Interchange Format", 2017.
