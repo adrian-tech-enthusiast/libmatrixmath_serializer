@@ -51,7 +51,7 @@ static int check_bits(const char *name, double *values) {
   int is_vector = vector_copy != NULL && vector_copy->count == VALUE_COUNT;
   int failure_count = unit_test_report("a vector of all of them", is_vector, name);
   if (is_vector != 0) {
-    (void)snprintf(bits_name, sizeof(bits_name), "%s: the vector", name);  // Each name fits, here and below.
+    (void)snprintf(bits_name, sizeof(bits_name), "%s: the vector", name); // Each name fits, here and below.
     failure_count += unit_test_identical(bits_name, vector_copy->items, values, VALUE_COUNT);
   }
   vector_destroy(vector_copy);

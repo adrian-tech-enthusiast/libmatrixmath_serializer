@@ -2,6 +2,7 @@
  * @file texts_unit_tests.h
  * @brief The tests that read texts, and write again what they got.
  */
+
 #ifndef TEXTS_UNIT_TESTS_H
 #define TEXTS_UNIT_TESTS_H
 

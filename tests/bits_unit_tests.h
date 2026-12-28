@@ -2,6 +2,7 @@
  * @file bits_unit_tests.h
  * @brief The tests that compare the bits of numbers before and after.
  */
+
 #ifndef BITS_UNIT_TESTS_H
 #define BITS_UNIT_TESTS_H
 

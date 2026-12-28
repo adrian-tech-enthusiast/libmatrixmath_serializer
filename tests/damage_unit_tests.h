@@ -2,6 +2,7 @@
  * @file damage_unit_tests.h
  * @brief The tests that change, cut and lengthen a text byte by byte.
  */
+
 #ifndef DAMAGE_UNIT_TESTS_H
 #define DAMAGE_UNIT_TESTS_H
 

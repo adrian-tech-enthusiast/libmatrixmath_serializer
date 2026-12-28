@@ -76,6 +76,7 @@ static int read_rows(const struct json *first_row, const struct matrix *matrix) 
 /** {@inheritdoc} */
 struct matrix* matrix_from_json(const struct json *array) {
   int row_count = matrix_internal_count_elements(array);
+
   // The first row says how many columns there are.
   const struct json *first_row = json_first_child(array);
   int column_count = matrix_internal_count_elements(first_row);
