@@ -79,7 +79,7 @@ static int check_read_members(const struct json *tree, const char *reading) {
   int is_vector = vector != NULL && vector->count == 3;
   int failure_count = unit_test_report(reading, is_vector, "gives a vector of 3 values");
   if (is_vector != 0) {
-    (void)snprintf(name, sizeof(name), "%s: the values of the vector", reading);  // Each name fits, here and below.
+    (void)snprintf(name, sizeof(name), "%s: the values of the vector", reading); // Each name fits, here and below.
     failure_count += unit_test_identical(name, vector->items, vector_values, 3);
   }
   vector_destroy(vector);
@@ -144,6 +144,7 @@ static int check_counts(void) {
 int run_nodes_unit_tests(void) {
   int failure_count = check_written_members();
   struct json *tree = json_decode(tree_text);
+
   // Twice, because a reader that changed the tree would show in the second round.
   failure_count += check_read_members(tree, "the first reading");
   failure_count += check_read_members(tree, "the second reading");

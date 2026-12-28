@@ -92,7 +92,7 @@ static char* rewrite_matrix(const char *text) {
  * Take one damaged copy. When it is read at all, what is written stays the same the next time.
  *
  * @param const char *text
- *   The copy, without a closing NUL.
+ *   The copy, without a closing zero byte.
  * @param size_t length
  *   How many bytes it has.
  * @param void *context
@@ -134,7 +134,7 @@ static int check_copies(const char *name, const char *text, rewrite_function rew
   size_t length = strlen(text);
   int failure_count = unit_test_damaged_texts(name, text, length, read_copy, &test);
   char line[NAME_SIZE];
-  (void)snprintf(line, sizeof(line), "%d copies are taken (%d)", expected_count, test.taken_count);  // Every int fits.
+  (void)snprintf(line, sizeof(line), "%d copies are taken (%d)", expected_count, test.taken_count); // Every int fits.
   return failure_count + unit_test_report(name, test.taken_count == expected_count, line);
 }
 

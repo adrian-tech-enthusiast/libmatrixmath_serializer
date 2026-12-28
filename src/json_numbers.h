@@ -3,6 +3,7 @@
  * @brief A list of numbers as a JSON array. A vector is one such list, and each row of a matrix is
  *   one.
  */
+
 #ifndef JSON_NUMBERS_H
 #define JSON_NUMBERS_H
 

@@ -142,8 +142,9 @@ static int check_text(const struct text_case *test, const char *language) {
   struct vector *vector = vector_unserialize(test->text);
   char *vector_text = vector_serialize(vector);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s, %s: the vector", test->name, language);  // Each name fits, here and below.
+  (void)snprintf(name, sizeof(name), "%s, %s: the vector", test->name, language); // Each name fits, here and below.
   int failure_count = unit_test_text(name, vector_text, test->vector);
+
   // A reader that takes more than it should doesn't hide behind a writer that refuses it.
   failure_count += unit_test_report(name, (vector == NULL) == (test->vector == NULL), "taken or refused as it has to be");
   allocator_free(vector_text);

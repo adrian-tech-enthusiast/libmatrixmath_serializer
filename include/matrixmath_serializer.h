@@ -20,6 +20,7 @@
  * @see https://www.rfc-editor.org/rfc/rfc8259
  *   RFC 8259, "The JavaScript Object Notation (JSON) Data Interchange Format", 2017.
  */
+
 #ifndef MATRIXMATH_SERIALIZER_H
 #define MATRIXMATH_SERIALIZER_H
 

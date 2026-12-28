@@ -2,6 +2,7 @@
  * @file objects_unit_tests.h
  * @brief The tests with vectors and matrices that can't be written.
  */
+
 #ifndef OBJECTS_UNIT_TESTS_H
 #define OBJECTS_UNIT_TESTS_H
 

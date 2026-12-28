@@ -2,6 +2,7 @@
  * @file nodes_unit_tests.h
  * @brief The tests with nodes of a larger JSON tree.
  */
+
 #ifndef NODES_UNIT_TESTS_H
 #define NODES_UNIT_TESTS_H
 
