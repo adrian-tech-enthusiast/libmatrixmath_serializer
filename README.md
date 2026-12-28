@@ -41,7 +41,7 @@ You need a C compiler, such as `gcc` or `clang`. These libraries come first:
 | [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath#installation) | [4.0.1](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v4.0.1) or later | vectors and matrices |
 | [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [5.1.1](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v5.1.1) or later | reads and builds texts |
 | [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [3.1.2](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v3.1.2) or later | reads and writes files |
-| [libjson](https://github.com/adrian-tech-enthusiast/libjson#installation) | [5.0.0](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v5.0.0) or later | reads and writes JSON |
+| [libjson](https://github.com/adrian-tech-enthusiast/libjson#installation) | [5.0.1](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v5.0.1) or later | reads and writes JSON |
 
 ## Installation
 
