@@ -40,7 +40,7 @@ You need a C compiler, such as `gcc` or `clang`. These libraries come first:
 | [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [3.2.1](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v3.2.1) or later | gives the memory, and lets your program replace where it comes from |
 | [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath#installation) | [4.1.1](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v4.1.1) or later | vectors and matrices |
 | [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [5.6.1](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v5.6.1) or later | reads and builds texts |
-| [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [3.4.1](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v3.4.1) or later | reads and writes files |
+| [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [3.4.1](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v3.4.1) or later | reads and writes files for libjson, which needs it |
 | [libjson](https://github.com/adrian-tech-enthusiast/libjson#installation) | [5.0.3](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v5.0.3) or later | reads and writes JSON |
 
 The build also needs this one, which is only a header. `.github/build.sh` fetches it. A program that
@@ -142,7 +142,7 @@ static char* write_model(const struct vector *weights) {
   struct json *name = json_string("first model");
   struct json *numbers = vector_to_json(weights);
 
-  // The object has the node now, also when it refuses it: a node that is missing gives a 1.
+  // The object takes the node, or frees one that it refuses. A node that is missing gives a 1 too.
   int name_status = json_object_add(model, "name", name);
   int weights_status = json_object_add(model, "weights", numbers);
   char *text = (name_status == 0 && weights_status == 0) ? json_encode(model) : NULL;
@@ -154,11 +154,11 @@ static char* write_model(const struct vector *weights) {
 static int read_weights(const char *text, struct vector *weights) {
   struct json *model = json_decode(text);
   const struct json *numbers = json_find_node(model, "weights", '\0');
-  struct vector *read_weights = vector_from_json(numbers);
+  struct vector *new_weights = vector_from_json(numbers);
 
   // It refuses a vector that is missing, and one with another number of values.
-  int status = vector_copy(read_weights, weights);
-  vector_destroy(read_weights);
+  int status = vector_copy(new_weights, weights);
+  vector_destroy(new_weights);
   json_destroy(model);
   return status;
 }

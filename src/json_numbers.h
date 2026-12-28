@@ -21,7 +21,7 @@
  * @return struct json*
  *   The array. NULL when a number is a NaN or an infinity, or without memory.
  */
-struct json* matrix_internal_numbers_to_json(const double *values, int count);
+struct json* serializer_internal_numbers_to_json(const double *values, int count);
 
 /**
  * Read the numbers of a JSON array.
@@ -35,10 +35,13 @@ struct json* matrix_internal_numbers_to_json(const double *values, int count);
  *   0 on success, and 1 at the first element that is no number. The places before it are written
  *   then.
  */
-int matrix_internal_numbers_from_json(const struct json *array, double *values);
+int serializer_internal_numbers_from_json(const struct json *array, double *values);
 
 /**
  * Turn a number of elements into an int, in which a vector and a matrix count.
+ *
+ * It is a function of its own so that a test can give it a count above INT_MAX: an array with so
+ * many elements needs more than 100 GB.
  *
  * @param size_t count
  *   The number of elements.
@@ -47,7 +50,7 @@ int matrix_internal_numbers_from_json(const struct json *array, double *values);
  *   The same number, or 0 when it is larger than INT_MAX. No vector and no matrix has 0 values, so
  *   0 is refused by the functions that create them.
  */
-int matrix_internal_count_to_int(size_t count);
+int serializer_internal_count_to_int(size_t count);
 
 /**
  * Count the elements of a JSON array.
@@ -59,6 +62,6 @@ int matrix_internal_count_to_int(size_t count);
  *   Their number. 0 when there is none, when there are more than INT_MAX, or when the node is
  *   missing or no array.
  */
-int matrix_internal_count_elements(const struct json *array);
+int serializer_internal_count_elements(const struct json *array);
 
 #endif // JSON_NUMBERS_H

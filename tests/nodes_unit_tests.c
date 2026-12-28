@@ -129,13 +129,13 @@ static int check_other_nodes(const struct json *tree) {
  *   The number of checks that failed.
  */
 static int check_counts(void) {
-  int count = matrix_internal_count_to_int(0);
+  int count = serializer_internal_count_to_int(0);
   int failure_count = unit_test_report("the count of an array", count == 0, "0 stays 0");
-  count = matrix_internal_count_to_int(INT_MAX);
+  count = serializer_internal_count_to_int(INT_MAX);
   failure_count += unit_test_report("the count of an array", count == INT_MAX, "INT_MAX stays INT_MAX");
-  count = matrix_internal_count_to_int((size_t)INT_MAX + 1);
+  count = serializer_internal_count_to_int((size_t)INT_MAX + 1);
   failure_count += unit_test_report("the count of an array", count == 0, "one more than INT_MAX is refused");
-  count = matrix_internal_count_to_int(SIZE_MAX);
+  count = serializer_internal_count_to_int(SIZE_MAX);
   failure_count += unit_test_report("the count of an array", count == 0, "SIZE_MAX is refused");
   return failure_count;
 }

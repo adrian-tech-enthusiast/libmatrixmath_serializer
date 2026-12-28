@@ -4,7 +4,6 @@
  */
 
 #include <float.h>
-#include <limits.h>
 #include <stddef.h>
 #include <json.h>
 #include <num.h>
@@ -15,11 +14,10 @@
  * What the library assumes about the machine. A compiler that has it otherwise
  * stops here with the message.
  */
-_Static_assert(INT_MAX == 2147483647, "libmatrixmath_serializer needs an int of 32 bits: it counts the rows, the columns and the elements of an array");
 _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libmatrixmath_serializer needs the usual double of 64 bits (IEEE 754): a number must read back the same on every machine");
 
 /** {@inheritdoc} */
-struct json* matrix_internal_numbers_to_json(const double *values, int count) {
+struct json* serializer_internal_numbers_to_json(const double *values, int count) {
   struct json *array = json_array();
   int status = 0;
   for (int i = 0; i < count && status == 0; i++) {
@@ -55,7 +53,7 @@ static int read_number(const struct json *node, double *value) {
 }
 
 /** {@inheritdoc} */
-int matrix_internal_numbers_from_json(const struct json *array, double *values) {
+int serializer_internal_numbers_from_json(const struct json *array, double *values) {
   int index = 0;
   for (const struct json *node = json_first_child(array); node != NULL; node = json_next(node)) {
     if (read_number(node, &values[index]) != 0) {
@@ -67,16 +65,16 @@ int matrix_internal_numbers_from_json(const struct json *array, double *values) 
 }
 
 /** {@inheritdoc} */
-int matrix_internal_count_to_int(size_t count) {
+int serializer_internal_count_to_int(size_t count) {
   return num_fits_int(count) ? (int)count : 0;
 }
 
 /** {@inheritdoc} */
-int matrix_internal_count_elements(const struct json *array) {
+int serializer_internal_count_elements(const struct json *array) {
   // An object has children too, but they are no elements.
   if (json_type(array) != JSON_ARRAY) {
     return 0;
   }
   size_t count = json_count(array);
-  return matrix_internal_count_to_int(count);
+  return serializer_internal_count_to_int(count);
 }
