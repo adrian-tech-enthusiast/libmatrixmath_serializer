@@ -7,6 +7,7 @@
 #include <limits.h>
 #include <stddef.h>
 #include <json.h>
+#include <num.h>
 #include <strutils.h>
 #include "json_numbers.h"
 
@@ -67,7 +68,7 @@ int matrix_internal_numbers_from_json(const struct json *array, double *values) 
 
 /** {@inheritdoc} */
 int matrix_internal_count_to_int(size_t count) {
-  return (count > INT_MAX) ? 0 : (int)count;
+  return num_fits_int(count) ? (int)count : 0;
 }
 
 /** {@inheritdoc} */

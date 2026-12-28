@@ -3,11 +3,9 @@
  * @brief The tests that read texts, and write again what they got.
  */
 
-#include <locale.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <allocator.h>
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
@@ -186,12 +184,8 @@ int run_texts_unit_tests(void) {
 
 /** {@inheritdoc} */
 int run_spanish_unit_tests(void) {
-  const char *language = setlocale(LC_ALL, "es_ES.utf8");
-  const struct lconv *signs = localeconv();
-  int is_spanish = language != NULL && strcmp(signs->decimal_point, ",") == 0;
-  int failure_count = unit_test_report("setlocale()", is_spanish, "the program is set to Spanish");
+  int failure_count = unit_test_enter_language("es_ES.utf8", "0,5");
   failure_count += check_texts("in Spanish");
-  const char *first_language = setlocale(LC_ALL, "C");
-  failure_count += unit_test_report("setlocale()", first_language != NULL, "the program goes back to its first language");
+  unit_test_leave_language();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

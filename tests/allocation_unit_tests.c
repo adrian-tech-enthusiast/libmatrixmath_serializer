@@ -3,7 +3,6 @@
  * @brief The tests in which memory is missing.
  */
 
-#include <locale.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -329,12 +328,17 @@ static enum allocator_job_result read_old_vector(void *context) {
  */
 static int check_job(const struct memory_job *job, struct operands *operands) {
   struct allocator_counter *counter = allocator_counter_of_program();
+  char text[ALLOCATOR_COUNTER_TEXT_SIZE];
   struct allocator_counter_report report = allocator_counter_fail_each(counter, job->run, operands, MOST_ROUNDS);
+  int is_right = allocator_counter_describe(&report, job->request_count, text, sizeof(text));
+  int failure_count = unit_test_report(job->name, is_right, text);
+
+  // The same, but no request after the failing one is granted.
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "asks for memory %zu times (%zu)", job->request_count, report.failed_count);  // The room is enough for each number, here and below.
-  int failure_count = unit_test_report(job->name, report.failed_count == job->request_count, name);
-  (void)snprintf(name, sizeof(name), "says each time when it is missing (%zu wrong, the first is %zu)", report.wrong_count, report.first_wrong);
-  return failure_count + unit_test_report(job->name, report.wrong_count == 0, name);
+  (void)snprintf(name, sizeof(name), "%s, with no memory after that", job->name);  // The room is enough for each name.
+  report = allocator_counter_fail_from_each(counter, job->run, operands, MOST_ROUNDS);
+  is_right = allocator_counter_describe(&report, job->request_count, text, sizeof(text));
+  return failure_count + unit_test_report(name, is_right, text);
 }
 
 /**
@@ -362,12 +366,11 @@ static int check_jobs(struct operands *operands) {
   for (size_t i = 0; i < sizeof(jobs) / sizeof(jobs[0]); i++) {
     failure_count += check_job(&jobs[i], operands);
   }
-  const char *language = setlocale(LC_ALL, "es_ES.utf8");
-  failure_count += unit_test_report("setlocale()", language != NULL, "the program is set to Spanish for the last job");
+  failure_count += unit_test_enter_language("es_ES.utf8", "0,5");
   const struct memory_job spanish_job = {.name = "vector_unserialize() of strings in Spanish", .run = read_old_vector, .request_count = 12};
   failure_count += check_job(&spanish_job, operands);
-  const char *first_language = setlocale(LC_ALL, "C");
-  return failure_count + unit_test_report("setlocale()", first_language != NULL, "the program goes back after the last job");
+  unit_test_leave_language();
+  return failure_count;
 }
 
 /** {@inheritdoc} */
