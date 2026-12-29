@@ -37,18 +37,18 @@ You need a C compiler, such as `gcc` or `clang`. These libraries come first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [3.2.1](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v3.2.1) or later | gives the memory, and lets your program replace where it comes from |
-| [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath#installation) | [4.1.1](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v4.1.1) or later | vectors and matrices |
-| [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [5.6.1](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v5.6.1) or later | reads and builds texts |
-| [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [3.4.1](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v3.4.1) or later | reads and writes files for libjson, which needs it |
-| [libjson](https://github.com/adrian-tech-enthusiast/libjson#installation) | [5.0.3](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v5.0.3) or later | reads and writes JSON |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [3.2.3](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v3.2.3) or later | gives the memory, and lets your program replace where it comes from |
+| [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath#installation) | [4.2.1](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v4.2.1) or later | vectors and matrices |
+| [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [5.7.1](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v5.7.1) or later | reads and builds texts |
+| [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [3.5.2](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v3.5.2) or later | reads and writes files for libjson, which needs it |
+| [libjson](https://github.com/adrian-tech-enthusiast/libjson#installation) | [5.2.0](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v5.2.0) or later | reads and writes JSON |
 
 The build also needs this one, which is only a header. `.github/build.sh` fetches it. A program that
 uses libmatrixmath_serializer doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.5.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.5.0) or later | answers small questions about numbers |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.8.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.8.1) or later | answers small questions about numbers |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -57,12 +57,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases). These
-commands install version 4.0.3:
+commands install version 4.0.4:
 
 1. Download the library and its header:
 
    ```bash
-   VERSION=v4.0.3
+   VERSION=v4.0.4
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases/download/$VERSION/libmatrixmath_serializer.so -o /usr/local/lib/libmatrixmath_serializer.so
    sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath_serializer/$VERSION/include/matrixmath_serializer.h -o /usr/local/include/matrixmath_serializer.h
    ```
