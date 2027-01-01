@@ -62,14 +62,14 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases). These
-commands install version 4.1.0:
+commands install version 5.0.0:
 
 1. Download the library and its header:
 
    ```bash
-   VERSION=v4.1.0
-   sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases/download/$VERSION/libmatrixmath_serializer.so.4 -o /usr/local/lib/libmatrixmath_serializer.so.4
-   sudo ln -sf libmatrixmath_serializer.so.4 /usr/local/lib/libmatrixmath_serializer.so
+   VERSION=v5.0.0
+   sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases/download/$VERSION/libmatrixmath_serializer.so.5 -o /usr/local/lib/libmatrixmath_serializer.so.5
+   sudo ln -sf libmatrixmath_serializer.so.5 /usr/local/lib/libmatrixmath_serializer.so
    sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath_serializer/$VERSION/include/matrixmath_serializer.h -o /usr/local/include/matrixmath_serializer.h
    ```
 
