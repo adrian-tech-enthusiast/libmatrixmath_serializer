@@ -26,6 +26,7 @@
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
 #include "allocation_unit_tests.h"
+#include "json_texts.h"
 
 /**
  * The texts of the jobs.
@@ -224,7 +225,7 @@ static enum allocator_job_result write_matrix_member(void *context) {
  */
 static enum allocator_job_result write_vector(void *context) {
   const struct operands *operands = context;
-  char *text = vector_serialize(operands->vector);
+  char *text = write_vector_text(operands->vector);
   return take_text(text, VECTOR_TEXT);
 }
 
@@ -239,7 +240,7 @@ static enum allocator_job_result write_vector(void *context) {
  */
 static enum allocator_job_result write_matrix(void *context) {
   const struct operands *operands = context;
-  char *text = matrix_serialize(operands->matrix);
+  char *text = write_matrix_text(operands->matrix);
   return take_text(text, MATRIX_TEXT);
 }
 
@@ -284,7 +285,7 @@ static enum allocator_job_result read_matrix_node(void *context) {
  */
 static enum allocator_job_result read_vector(void *context) {
   const struct operands *operands = context;
-  struct vector *vector = vector_unserialize(VECTOR_TEXT);
+  struct vector *vector = read_vector_text(VECTOR_TEXT);
   return take_vector(vector, operands->vector);
 }
 
@@ -299,7 +300,7 @@ static enum allocator_job_result read_vector(void *context) {
  */
 static enum allocator_job_result read_matrix(void *context) {
   const struct operands *operands = context;
-  struct matrix *matrix = matrix_unserialize(MATRIX_TEXT);
+  struct matrix *matrix = read_matrix_text(MATRIX_TEXT);
   return take_matrix(matrix, operands->matrix);
 }
 
@@ -314,7 +315,7 @@ static enum allocator_job_result read_matrix(void *context) {
  */
 static enum allocator_job_result read_old_vector(void *context) {
   const struct operands *operands = context;
-  struct vector *vector = vector_unserialize(OLD_VECTOR_TEXT);
+  struct vector *vector = read_vector_text(OLD_VECTOR_TEXT);
   return take_vector(vector, operands->vector);
 }
 
@@ -350,20 +351,20 @@ static int check_jobs(struct operands *operands) {
   static const struct memory_job jobs[] = {
     {.name = "vector_to_json()", .run = write_vector_member},
     {.name = "matrix_to_json()", .run = write_matrix_member},
-    {.name = "vector_serialize()", .run = write_vector},
-    {.name = "matrix_serialize()", .run = write_matrix},
+    {.name = "vector_to_json() and json_encode()", .run = write_vector},
+    {.name = "matrix_to_json() and json_encode()", .run = write_matrix},
     {.name = "vector_from_json()", .run = read_vector_node},
     {.name = "matrix_from_json()", .run = read_matrix_node},
-    {.name = "vector_unserialize()", .run = read_vector},
-    {.name = "matrix_unserialize()", .run = read_matrix},
-    {.name = "vector_unserialize() of strings", .run = read_old_vector},
+    {.name = "json_decode() and vector_from_json()", .run = read_vector},
+    {.name = "json_decode() and matrix_from_json()", .run = read_matrix},
+    {.name = "json_decode() and vector_from_json() of strings", .run = read_old_vector},
   };
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(jobs) / sizeof(jobs[0]); i++) {
     failure_count += check_job(&jobs[i], operands);
   }
   failure_count += unit_test_enter_language("es_ES.utf8", "0,5");
-  const struct memory_job spanish_job = {.name = "vector_unserialize() of strings in Spanish", .run = read_old_vector};
+  const struct memory_job spanish_job = {.name = "json_decode() and vector_from_json() of strings in Spanish", .run = read_old_vector};
   failure_count += check_job(&spanish_job, operands);
   unit_test_leave_language();
   return failure_count;

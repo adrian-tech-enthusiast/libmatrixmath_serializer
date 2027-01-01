@@ -27,6 +27,7 @@
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
 #include "bits_unit_tests.h"
+#include "json_texts.h"
 
 /**
  * The shape of the matrix, and the number of values in it. That is more than the factor below
@@ -61,8 +62,8 @@ static const double factor = 1.9;
 static int check_bits(const char *name, double *values) {
   char bits_name[NAME_SIZE];
   const struct vector vector = {.items = values, .count = VALUE_COUNT};
-  char *vector_text = vector_serialize(&vector);
-  struct vector *vector_copy = vector_unserialize(vector_text);
+  char *vector_text = write_vector_text(&vector);
+  struct vector *vector_copy = read_vector_text(vector_text);
   int is_vector = vector_copy != NULL && vector_copy->count == VALUE_COUNT;
   int failure_count = unit_test_report("a vector of all of them", is_vector, name);
   if (is_vector != 0) {
@@ -73,8 +74,8 @@ static int check_bits(const char *name, double *values) {
   allocator_free(vector_text);
 
   const struct matrix matrix = {.items = values, .rows = ROW_COUNT, .columns = COLUMN_COUNT};
-  char *matrix_text = matrix_serialize(&matrix);
-  struct matrix *matrix_copy = matrix_unserialize(matrix_text);
+  char *matrix_text = write_matrix_text(&matrix);
+  struct matrix *matrix_copy = read_matrix_text(matrix_text);
   int is_matrix = matrix_copy != NULL && matrix_copy->rows == ROW_COUNT && matrix_copy->columns == COLUMN_COUNT;
   failure_count += unit_test_report("a matrix of all of them", is_matrix, name);
   if (is_matrix != 0) {

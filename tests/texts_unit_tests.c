@@ -24,6 +24,7 @@
 #include <allocator.h>
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
+#include "json_texts.h"
 #include "texts_unit_tests.h"
 
 /**
@@ -163,8 +164,8 @@ static const struct text_case text_cases[] = {
  *   The number of checks that failed.
  */
 static int check_text(const struct text_case *test, const char *language) {
-  struct vector *vector = vector_unserialize(test->text);
-  char *vector_text = vector_serialize(vector);
+  struct vector *vector = read_vector_text(test->text);
+  char *vector_text = write_vector_text(vector);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s, %s: the vector", test->name, language); // Each name fits, here and below.
   int failure_count = unit_test_text(name, vector_text, test->vector);
@@ -174,8 +175,8 @@ static int check_text(const struct text_case *test, const char *language) {
   allocator_free(vector_text);
   vector_destroy(vector);
 
-  struct matrix *matrix = matrix_unserialize(test->text);
-  char *matrix_text = matrix_serialize(matrix);
+  struct matrix *matrix = read_matrix_text(test->text);
+  char *matrix_text = write_matrix_text(matrix);
   (void)snprintf(name, sizeof(name), "%s, %s: the matrix", test->name, language);
   failure_count += unit_test_text(name, matrix_text, test->matrix);
   failure_count += unit_test_report(name, (matrix == NULL) == (test->matrix == NULL), "taken or refused as it has to be");

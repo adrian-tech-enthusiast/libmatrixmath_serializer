@@ -15,8 +15,8 @@ A C library that writes libmatrixmath's vectors and matrices as JSON
   the whole call return NULL.
 - **What is written can be read:** the functions that write refuse what no reader would take, such
   as a NaN or an infinity, which JSON doesn't have.
-- **Part of a larger file:** the functions whose names hold `json` work with libjson's nodes, so a
-  vector or a matrix can be one member of your own JSON object.
+- **Part of a larger file:** the functions work with libjson's nodes, so a vector or a matrix can be
+  a text of its own, or one member of your own JSON object.
 - **No surprises for your program:** the library prints nothing, and its memory comes from
   liballocator, so your program decides about both.
 
@@ -101,8 +101,11 @@ int main(void) {
   numbers[0] = 0.1;
   numbers[1] = 320.2519111111193;
 
-  char *text = vector_serialize(values);
-  struct vector *copy = vector_unserialize(text);
+  // The array becomes a text, and the text an array again.
+  struct json *array = vector_to_json(values);
+  char *text = json_encode(array);
+  struct json *read_array = json_decode(text);
+  struct vector *copy = vector_from_json(read_array);
   if (text == NULL || copy == NULL) {
     printf("There is no memory for the text or the copy.\n");
   } else {
@@ -115,6 +118,8 @@ int main(void) {
 
   // The text comes from liballocator, so it goes back there, and never to free().
   allocator_free(text);
+  json_destroy(array);
+  json_destroy(read_array);
   vector_destroy(copy);
   vector_destroy(values);
   return status;
@@ -201,9 +206,7 @@ Each function is described in [`include/matrixmath_serializer.h`](include/matrix
 
 | Function | What it does |
 |---|---|
-| `vector_serialize()`, `matrix_serialize()` | write a text |
-| `vector_unserialize()`, `matrix_unserialize()` | read a text into a new vector or matrix |
-| `vector_to_json()`, `matrix_to_json()` | give a node of libjson, for a tree of your own |
+| `vector_to_json()`, `matrix_to_json()` | give a node of libjson, which `json_encode()` writes as a text, alone or in a tree of your own |
 | `vector_from_json()`, `matrix_from_json()` | read such a node into a new vector or matrix |
 
 To read into a vector that you have already, copy the new one with `vector_copy()` of libmatrixmath,
@@ -222,13 +225,11 @@ vector is a list of numbers, and a matrix is a list of rows:
 
 A matrix goes this way into a text and back:
 
-1. `matrix_serialize()` calls `matrix_to_json()`, which adds the array of each row to an array.
-2. libjson writes the tree of nodes as a text, and the tree is destroyed.
-3. `matrix_unserialize()` lets libjson read the text, and calls `matrix_from_json()`.
+1. `matrix_to_json()` adds the array of each row to an array.
+2. `json_encode()` of libjson writes the tree of nodes as a text.
+3. `json_decode()` reads the text into a new tree, which `matrix_from_json()` gets.
 4. `matrix_from_json()` compares the lengths of all rows, creates the matrix, and reads each row
    into its place.
-
-So the text and the node can't differ in what they take.
 
 ## Upgrading
 

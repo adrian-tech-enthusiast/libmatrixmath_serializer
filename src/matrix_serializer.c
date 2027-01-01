@@ -15,8 +15,7 @@
 
 /**
  * @file matrix_serializer.c
- * @brief A matrix as JSON: an array of its rows, each of them an array of numbers. First as a node,
- *   then as a text.
+ * @brief A matrix as JSON: an array of its rows, each of them an array of numbers.
  */
 
 #include <stddef.h>
@@ -109,20 +108,4 @@ struct matrix* matrix_from_json(const struct json *array) {
     return NULL;
   }
   return read_rows(first_row, row_count, column_count);
-}
-
-/** {@inheritdoc} */
-char* matrix_serialize(const struct matrix *matrix) {
-  struct json *array = matrix_to_json(matrix);
-  char *text = json_encode(array);
-  json_destroy(array);
-  return text;
-}
-
-/** {@inheritdoc} */
-struct matrix* matrix_unserialize(const char *text) {
-  struct json *array = json_decode(text);
-  struct matrix *matrix = matrix_from_json(array);
-  json_destroy(array);
-  return matrix;
 }

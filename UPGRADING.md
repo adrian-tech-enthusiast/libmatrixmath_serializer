@@ -3,6 +3,17 @@
 What a program has to change for each new major version of libmatrixmath_serializer,
 with the newest first.
 
+## From version 4 to version 5
+
+Four functions are gone, and the compiler finds each call. They were two calls in one, which a
+program writes itself now. The names are as in version 4 here, and each line has a twin for
+matrices, which starts with `matrix_`:
+
+| Version 4 | Version 5 |
+|---|---|
+| `vector_serialize(vector)` | `json_encode(array)` with the `array` of `vector_to_json(vector)`, and then `json_destroy(array)` |
+| `vector_unserialize(text)` | `vector_from_json(array)` with the `array` of `json_decode(text)`, and then `json_destroy(array)` |
+
 ## From version 3 to version 4
 
 It needs libmatrixmath 4 and libjson 5. The functions for nodes have shorter names, and the six that
