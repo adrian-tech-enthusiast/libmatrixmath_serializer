@@ -18,12 +18,15 @@
  * @brief The tests that read texts, and write again what they got.
  */
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <allocator.h>
+#include <json_status_codes.h>
+#include <matrixmath.h>
 #include <test.h>
-#include "../include/matrixmath_serializer.h"
+#include <test_surroundings.h>
+#include "json_texts.h"
 #include "texts_unit_tests.h"
 
 /**
@@ -159,42 +162,46 @@ static const struct text_case text_cases[] = {
  * @param const char *language
  *   What the lines call the language of the program.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_text(const struct text_case *test, const char *language) {
-  struct vector *vector = vector_unserialize(test->text);
-  char *vector_text = vector_serialize(vector);
+static size_t check_text(const struct text_case *test, const char *language) {
+  struct json_error error;
+  struct vector *vector = read_vector_text(test->text, &error);
+  char *vector_text = write_vector_text(vector, NULL);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s, %s: the vector", test->name, language); // Each name fits, here and below.
-  int failure_count = unit_test_text(name, vector_text, test->vector);
+  size_t failure_count = unit_test_text(name, vector_text, test->vector);
 
   // A reader that takes more than it should doesn't hide behind a writer that refuses it.
-  failure_count += unit_test_report(name, (vector == NULL) == (test->vector == NULL), "taken or refused as it has to be");
+  bool is_right_vector = (vector == NULL) == (test->vector == NULL) && (error.status == JSON_OK) == (vector != NULL);
+  failure_count += unit_test_report(name, "taken or refused as it has to be, and the error says so", is_right_vector);
   allocator_free(vector_text);
-  vector_destroy(vector);
+  vector_destroy(&vector);
 
-  struct matrix *matrix = matrix_unserialize(test->text);
-  char *matrix_text = matrix_serialize(matrix);
+  struct matrix *matrix = read_matrix_text(test->text, &error);
+  char *matrix_text = write_matrix_text(matrix, NULL);
   (void)snprintf(name, sizeof(name), "%s, %s: the matrix", test->name, language);
   failure_count += unit_test_text(name, matrix_text, test->matrix);
-  failure_count += unit_test_report(name, (matrix == NULL) == (test->matrix == NULL), "taken or refused as it has to be");
+  bool is_right_matrix = (matrix == NULL) == (test->matrix == NULL) && (error.status == JSON_OK) == (matrix != NULL);
+  failure_count += unit_test_report(name, "taken or refused as it has to be, and the error says so", is_right_matrix);
   allocator_free(matrix_text);
-  matrix_destroy(matrix);
+  matrix_destroy(&matrix);
   return failure_count;
 }
 
 /**
- * Check every text.
+ * Read each text as a vector and as a matrix.
  *
- * @param const char *language
- *   What the lines call the language of the program.
+ * @param void *context
+ *   The language, for the names of the checks.
  *
- * @return int
- *   The number of checks that failed.
+ * @return size_t
+ *   The number of failures.
  */
-static int check_texts(const char *language) {
-  int failure_count = 0;
+static size_t check_texts(void *context) {
+  const char *language = context;
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(text_cases) / sizeof(text_cases[0]); i++) {
     failure_count += check_text(&text_cases[i], language);
   }
@@ -202,15 +209,13 @@ static int check_texts(const char *language) {
 }
 
 /** {@inheritdoc} */
-int run_texts_unit_tests(void) {
-  int failure_count = check_texts("in the first language");
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+size_t run_texts_unit_tests(void) {
+  char language[] = "in the first language";
+  return check_texts(language);
 }
 
 /** {@inheritdoc} */
-int run_spanish_unit_tests(void) {
-  int failure_count = unit_test_enter_language("es_ES.utf8", "0,5");
-  failure_count += check_texts("in Spanish");
-  unit_test_leave_language();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+size_t run_spanish_unit_tests(void) {
+  char language[] = "in Spanish";
+  return unit_test_in_language("es_ES.utf8", "0,5", check_texts, language);
 }

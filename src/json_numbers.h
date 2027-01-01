@@ -15,68 +15,51 @@
 
 /**
  * @file json_numbers.h
- * @brief A list of numbers as a JSON array. A vector is one such list, and each row of a matrix is
- *   one.
+ * @brief Read a JSON array of numbers. A vector is one such array, and each row of a matrix is one.
+ *
+ * There are two kinds of them. json_decode() gives a node for each number. json_numbers() gives one
+ * node for all, and a tree has it that was never written as a text.
  */
 
 #ifndef JSON_NUMBERS_H
 #define JSON_NUMBERS_H
 
+#include <stdbool.h>
 #include <stddef.h>
-#include <json.h>
+#include <json_status_codes.h>
+#include <json_tree.h>
 
 /**
- * Create a JSON array of numbers.
- *
- * @param const double *values
- *   The numbers.
- * @param int count
- *   How many there are.
- *
- * @return struct json*
- *   The array. NULL when a number is a NaN or an infinity, or without memory.
- */
-struct json* serializer_internal_numbers_to_json(const double *values, int count);
-
-/**
- * Read the numbers of a JSON array.
- *
- * @param const struct json *array
- *   The array.
- * @param double *values
- *   The place for the numbers, with room for each element.
- *
- * @return int
- *   0 on success, and 1 at the first element that is no number. The places before it are written
- *   then.
- */
-int serializer_internal_numbers_from_json(const struct json *array, double *values);
-
-/**
- * Turn a number of elements into an int, in which a vector and a matrix count.
- *
- * It is a function of its own so that a test can give it a count above INT_MAX: an array with so
- * many elements needs more than 100 GB.
- *
- * @param size_t count
- *   The number of elements.
- *
- * @return int
- *   The same number, or 0 when it is larger than INT_MAX. No vector and no matrix has 0 values, so
- *   0 is refused by the functions that create them.
- */
-int serializer_internal_count_to_int(size_t count);
-
-/**
- * Count the elements of a JSON array.
+ * Count the elements of an array.
  *
  * @param const struct json *array
  *   The node, or NULL.
+ * @param size_t row
+ *   The row that it is, from 1, for the reason. 0 when it is no row.
+ * @param struct json_error *reason
+ *   Receives the reason of a refusal.
  *
- * @return int
- *   Their number. 0 when there is none, when there are more than INT_MAX, or when the node is
- *   missing or no array.
+ * @return size_t
+ *   Their number. 0 when the node is refused: it is missing, it is no array, or it is empty.
  */
-int serializer_internal_count_elements(const struct json *array);
+size_t serializer_internal_count_elements(const struct json *array, size_t row, struct json_error *reason);
+
+/**
+ * Read all numbers of an array.
+ *
+ * @param const struct json *array
+ *   The array, which serializer_internal_count_elements() has counted.
+ * @param size_t row
+ *   The row that it is, as there.
+ * @param double *values_out
+ *   The place for the numbers, with room for each element.
+ * @param struct json_error *reason
+ *   Receives the reason of a refusal.
+ *
+ * @return bool
+ *   True when all are read. False at the first element that is no finite number. The places before
+ *   it are written then.
+ */
+bool serializer_internal_read_numbers(const struct json *array, size_t row, double *values_out, struct json_error *reason);
 
 #endif // JSON_NUMBERS_H

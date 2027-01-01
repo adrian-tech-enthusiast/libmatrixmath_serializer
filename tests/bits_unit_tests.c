@@ -19,14 +19,17 @@
  */
 
 #include <float.h>
-#include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <allocator.h>
+#include <json_tree.h>
+#include <matrixmath.h>
+#include <num.h>
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
 #include "bits_unit_tests.h"
+#include "json_texts.h"
 
 /**
  * The shape of the matrix, and the number of values in it. That is more than the factor below
@@ -48,59 +51,109 @@
 static const double factor = 1.9;
 
 /**
- * Write a vector and a matrix with the same values, read both, and compare the bits.
+ * Compare a vector with the values that it was made of, and destroy it.
+ *
+ * @param const char *name
+ *   What the values are.
+ * @param const char *way
+ *   Which way they took.
+ * @param struct vector *vector
+ *   The vector, or NULL.
+ * @param const double *values
+ *   The values.
+ *
+ * @return size_t
+ *   The number of checks that failed.
+ */
+static size_t check_vector(const char *name, const char *way, struct vector *vector, const double *values) {
+  char check_name[NAME_SIZE];
+  (void)snprintf(check_name, sizeof(check_name), "%s: the vector %s", name, way); // The room is enough for each name.
+  bool is_vector = vector != NULL && vector->count == VALUE_COUNT;
+  size_t failure_count = unit_test_report(check_name, "has all of them", is_vector);
+  if (is_vector) {
+    failure_count += unit_test_identical(check_name, vector->items, values, VALUE_COUNT);
+  }
+  vector_destroy(&vector);
+  return failure_count;
+}
+
+/**
+ * Compare a matrix with the values that it was made of, and destroy it.
+ *
+ * @param const char *name
+ *   What the values are.
+ * @param const char *way
+ *   Which way they took.
+ * @param struct matrix *matrix
+ *   The matrix, or NULL.
+ * @param const double *values
+ *   The values.
+ *
+ * @return size_t
+ *   The number of checks that failed.
+ */
+static size_t check_matrix(const char *name, const char *way, struct matrix *matrix, const double *values) {
+  char check_name[NAME_SIZE];
+  (void)snprintf(check_name, sizeof(check_name), "%s: the matrix %s", name, way); // The room is enough for each name.
+  bool is_matrix = matrix != NULL && matrix->row_count == ROW_COUNT && matrix->column_count == COLUMN_COUNT;
+  size_t failure_count = unit_test_report(check_name, "has all of them", is_matrix);
+  if (is_matrix) {
+    failure_count += unit_test_identical(check_name, matrix->items, values, VALUE_COUNT);
+  }
+  matrix_destroy(&matrix);
+  return failure_count;
+}
+
+/**
+ * Write a vector and a matrix with the same values, read both, and compare the bits. Each goes two
+ * ways: through a text, and from one node to the other, as in a tree that is never written.
  *
  * @param const char *name
  *   What the values are.
  * @param double *values
  *   The values, one for each place of the matrix. They stay as they are.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_bits(const char *name, double *values) {
-  char bits_name[NAME_SIZE];
+static size_t check_bits(const char *name, double *values) {
   const struct vector vector = {.items = values, .count = VALUE_COUNT};
-  char *vector_text = vector_serialize(&vector);
-  struct vector *vector_copy = vector_unserialize(vector_text);
-  int is_vector = vector_copy != NULL && vector_copy->count == VALUE_COUNT;
-  int failure_count = unit_test_report("a vector of all of them", is_vector, name);
-  if (is_vector != 0) {
-    (void)snprintf(bits_name, sizeof(bits_name), "%s: the vector", name); // Each name fits, here and below.
-    failure_count += unit_test_identical(bits_name, vector_copy->items, values, VALUE_COUNT);
-  }
-  vector_destroy(vector_copy);
+  char *vector_text = write_vector_text(&vector, NULL);
+  struct vector *text_vector = read_vector_text(vector_text, NULL);
+  size_t failure_count = check_vector(name, "from a text", text_vector, values);
   allocator_free(vector_text);
+  struct json *numbers = vector_to_json(&vector);
+  struct vector *node_vector = vector_from_json(numbers, NULL);
+  failure_count += check_vector(name, "from a node", node_vector, values);
+  json_destroy(&numbers);
 
-  const struct matrix matrix = {.items = values, .rows = ROW_COUNT, .columns = COLUMN_COUNT};
-  char *matrix_text = matrix_serialize(&matrix);
-  struct matrix *matrix_copy = matrix_unserialize(matrix_text);
-  int is_matrix = matrix_copy != NULL && matrix_copy->rows == ROW_COUNT && matrix_copy->columns == COLUMN_COUNT;
-  failure_count += unit_test_report("a matrix of all of them", is_matrix, name);
-  if (is_matrix != 0) {
-    (void)snprintf(bits_name, sizeof(bits_name), "%s: the matrix", name);
-    failure_count += unit_test_identical(bits_name, matrix_copy->items, values, VALUE_COUNT);
-  }
-  matrix_destroy(matrix_copy);
+  const struct matrix matrix = {.items = values, .row_count = ROW_COUNT, .column_count = COLUMN_COUNT};
+  char *matrix_text = write_matrix_text(&matrix, NULL);
+  struct matrix *text_matrix = read_matrix_text(matrix_text, NULL);
+  failure_count += check_matrix(name, "from a text", text_matrix, values);
   allocator_free(matrix_text);
+  struct json *rows = matrix_to_json(&matrix);
+  struct matrix *node_matrix = matrix_from_json(rows, NULL);
+  failure_count += check_matrix(name, "from nodes", node_matrix, values);
+  json_destroy(&rows);
   return failure_count;
 }
 
 /** {@inheritdoc} */
-int run_bits_unit_tests(void) {
+size_t run_bits_unit_tests(void) {
   static double values[VALUE_COUNT] = {0.1, 1.0 / 3.0, 1e-14, 1e300, DBL_MIN, DBL_TRUE_MIN, DBL_MAX, -DBL_MAX, 0.0, -0.0, 9007199254740992.0, 320.2519111111193};
-  int failure_count = check_bits("the numbers at the limits", values);
+  size_t failure_count = check_bits("the numbers at the limits", values);
 
   // From the smallest double to the largest one, with a sign for every second number.
   double size = DBL_TRUE_MIN;
-  int count = 0;
-  while (isfinite(size) && count < VALUE_COUNT) {
+  size_t count = 0;
+  while (num_is_finite(size) && count < VALUE_COUNT) {
     values[count] = (count % 2 == 0) ? size : -size;
     size *= factor;
     count++;
   }
-  int is_finite = isfinite(size);
-  failure_count += unit_test_report("the numbers of every size", is_finite == 0, "reach the largest double");
+  bool is_finite = num_is_finite(size);
+  failure_count += unit_test_report("the numbers of every size", "reach the largest double", !is_finite);
   failure_count += check_bits("the numbers of every size", values);
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }
