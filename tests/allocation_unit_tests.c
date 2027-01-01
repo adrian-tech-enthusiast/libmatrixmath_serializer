@@ -53,6 +53,11 @@
 #define LONG_LENGTH 5000
 
 /**
+ * What stands in an object before it is filled.
+ */
+#define OLD_VALUE 77.5
+
+/**
  * What the jobs read and write.
  */
 struct operands {
@@ -389,6 +394,72 @@ static enum allocator_job_result read_long_number(void *context) {
 }
 
 /**
+ * Say how a job ended that fills an object.
+ *
+ * @param enum json_status status
+ *   The answer.
+ * @param const struct json_error *error
+ *   What the function said about it.
+ * @param const double *values
+ *   The values of the object, which were OLD_VALUE.
+ * @param const double *expected
+ *   The values of the array.
+ * @param size_t count
+ *   The number of values.
+ *
+ * @return enum allocator_job_result
+ *   How the job ended.
+ */
+static enum allocator_job_result give_filled(enum json_status status, const struct json_error *error, const double *values, const double *expected, size_t count) {
+  size_t new_count = 0;
+  size_t old_count = 0;
+  for (size_t i = 0; i < count; i++) {
+    new_count += unit_test_is_same_number(values[i], expected[i]) ? 1 : 0;
+    old_count += unit_test_is_same_number(values[i], OLD_VALUE) ? 1 : 0;
+  }
+  if (status == JSON_OK) {
+    return give_result(true, new_count == count);
+  }
+  return (old_count == count) ? give_failure(error) : ALLOCATOR_JOB_WRONG;
+}
+
+/**
+ * Fill a vector. Without memory its values are as before.
+ *
+ * @param void *context
+ *   The struct operands.
+ *
+ * @return enum allocator_job_result
+ *   How the job ended.
+ */
+static enum allocator_job_result fill_vector(void *context) {
+  const struct operands *operands = context;
+  double values[3] = {OLD_VALUE, OLD_VALUE, OLD_VALUE};
+  struct vector vector = {.items = values, .count = 3};
+  struct json_error error;
+  enum json_status status = vector_read_json(operands->vector_node, &vector, &error);
+  return give_filled(status, &error, values, operands->vector->items, 3);
+}
+
+/**
+ * Fill a matrix. Without memory its values are as before.
+ *
+ * @param void *context
+ *   The struct operands.
+ *
+ * @return enum allocator_job_result
+ *   How the job ended.
+ */
+static enum allocator_job_result fill_matrix(void *context) {
+  const struct operands *operands = context;
+  double values[4] = {OLD_VALUE, OLD_VALUE, OLD_VALUE, OLD_VALUE};
+  struct matrix matrix = {.items = values, .row_count = 2, .column_count = 2};
+  struct json_error error;
+  enum json_status status = matrix_read_json(operands->matrix_node, &matrix, &error);
+  return give_filled(status, &error, values, operands->matrix->items, 4);
+}
+
+/**
  * Let each request of a job fail in turn: once alone, and once with all requests after it.
  *
  * @param const struct memory_job *job
@@ -440,6 +511,8 @@ static size_t check_jobs(struct operands *operands) {
     {.name = "matrix_to_json() and json_encode()", .run = write_matrix},
     {.name = "vector_from_json()", .run = read_vector_node},
     {.name = "matrix_from_json()", .run = read_matrix_node},
+    {.name = "vector_read_json()", .run = fill_vector},
+    {.name = "matrix_read_json()", .run = fill_matrix},
     {.name = "json_decode() and vector_from_json()", .run = read_vector},
     {.name = "json_decode() and matrix_from_json()", .run = read_matrix},
     {.name = "json_decode() and vector_from_json() of strings", .run = read_old_vector},

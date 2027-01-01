@@ -13,6 +13,8 @@ A C library that writes libmatrixmath's vectors and matrices as JSON
   strings with 13 decimals, still load.
 - **Wrong input is refused, with the reason:** the error says what is wrong and where, such as
   "row 2: element 3 is no finite number".
+- **Into a matrix that you have:** `matrix_read_json()` fills it when the size is the same.
+  Otherwise, and for a mistake in the last row too, every value stays as it was.
 - **What is written can be read:** JSON has no NaN and no infinity. When a vector or a matrix holds
   one, `json_encode()` of libjson refuses the tree, and names the member that has it.
 - **Part of a larger file:** the functions work with libjson's nodes, so a vector or a matrix can be
@@ -247,15 +249,16 @@ Each function is described in [`include/matrixmath_serializer.h`](include/matrix
 |---|---|
 | `vector_to_json()`, `matrix_to_json()` | give a node of libjson, which `json_encode()` writes as a text, alone or in a tree of your own |
 | `vector_from_json()`, `matrix_from_json()` | read such a node into a new vector or matrix |
+| `vector_read_json()`, `matrix_read_json()` | read such a node into a vector or matrix of your program, which has the same size |
 
 A function that reads fills a `struct json_error` of libjson, when it gets one. Its `status` is the
 kind of the refusal, and its `reason` a sentence with the place:
 
 | Status | What was wrong |
 |---|---|
-| `JSON_BAD_ARGUMENT` | there is no array, such as for a member that the object doesn't have |
+| `JSON_BAD_ARGUMENT` | there is no array, such as for a member that the object doesn't have; or the vector or matrix to fill has no values |
 | `JSON_WRONG_TYPE` | the node or a row is no array, or an element is no number, such as `null` |
-| `JSON_TOO_SMALL`, `JSON_TOO_LARGE` | an array is empty, or a row is shorter or longer than the first one |
+| `JSON_TOO_SMALL`, `JSON_TOO_LARGE` | an array is empty, or a row is shorter or longer than the first one; or the array has another size than the vector or matrix to fill |
 | `JSON_NOT_FINITE` | an element is NaN or infinite, in a tree that your program built |
 | `JSON_NO_MEMORY` | the memory is missing |
 
@@ -279,6 +282,9 @@ A matrix goes this way into a text and back:
 3. `json_decode()` reads the text into a new tree, which has a node for each number.
 4. `matrix_from_json()` compares the lengths of all rows, creates the matrix, and reads each row
    into its place.
+
+`matrix_read_json()` does the same, and then copies the new matrix into yours. So nothing of yours
+changes before every number is read.
 
 ## Upgrading
 

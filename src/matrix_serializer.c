@@ -163,3 +163,56 @@ struct matrix* matrix_from_json(const struct json *array, struct json_error *err
   serializer_internal_give_reason(&reason, error);
   return matrix;
 }
+
+/**
+ * Say which side of a matrix has the wrong length. When the rows are as many as they have to be, it
+ * is the length of each row, so the reason names the first one.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix that was read.
+ * @param const struct matrix *needed_matrix
+ *   The matrix of the program, which has another size.
+ * @param struct json_error *reason
+ *   Receives the reason.
+ */
+static void refuse_size(const struct matrix *matrix, const struct matrix *needed_matrix, struct json_error *reason) {
+  if (matrix->row_count != needed_matrix->row_count) {
+    serializer_internal_refuse_count(reason, 0, matrix->row_count, needed_matrix->row_count, "rows");
+    return;
+  }
+  serializer_internal_refuse_count(reason, 1, matrix->column_count, needed_matrix->column_count, "elements");
+}
+
+/**
+ * Fill a matrix from a JSON array. The array becomes a matrix of its own first, so a mistake in
+ * its last element changes nothing.
+ *
+ * @param const struct json *array
+ *   The array, or NULL.
+ * @param struct matrix *matrix_out
+ *   The matrix, or NULL.
+ * @param struct json_error *reason
+ *   Receives the reason of a refusal.
+ */
+static void fill_matrix(const struct json *array, struct matrix *matrix_out, struct json_error *reason) {
+  if (!matrix_has_values(matrix_out)) {
+    serializer_internal_refuse(reason, JSON_BAD_ARGUMENT, 0, "the matrix to fill has no values");
+    return;
+  }
+  struct matrix *matrix = read_matrix(array, reason);
+  if (matrix == NULL) {
+    return;
+  }
+  if (matrix_copy_into(matrix, matrix_out) != MATRIX_OK) {
+    refuse_size(matrix, matrix_out, reason);
+  }
+  matrix_destroy(&matrix);
+}
+
+/** {@inheritdoc} */
+enum json_status matrix_read_json(const struct json *array, struct matrix *matrix_out, struct json_error *error) {
+  struct json_error reason = {.status = JSON_OK};
+  fill_matrix(array, matrix_out, &reason);
+  serializer_internal_give_reason(&reason, error);
+  return reason.status;
+}

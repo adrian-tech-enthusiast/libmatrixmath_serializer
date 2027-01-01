@@ -22,6 +22,9 @@
  * [[1.5,2],[3,4]]. json_encode() and json_save() write the tree, and json_decode() and json_open()
  * read it.
  *
+ * - Two ways to read: a function with _from_ in its name makes a new object, and the program
+ *   destroys it. One with _read_ fills an object of the program, and refuses an array with another
+ *   size.
  * - Why something was refused: each function that reads takes a struct json_error, as those of
  *   libjson do. The reason names the place in the array, counted from 1, such as "row 2: element 3
  *   is no finite number". It may be NULL for a program that doesn't need it. Its line and its
@@ -111,5 +114,42 @@ struct vector* vector_from_json(const struct json *array, struct json_error *err
  *   - JSON_TOO_LARGE when a row is longer than the first one.
  */
 struct matrix* matrix_from_json(const struct json *array, struct json_error *error);
+
+/**
+ * Fill a vector of the program from a JSON array with as many numbers.
+ *
+ * @param const struct json *array
+ *   The array, which stays as it is, as for vector_from_json().
+ * @param struct vector *vector_out
+ *   The vector. When the answer isn't JSON_OK, its values are as before.
+ * @param struct json_error *error
+ *   Receives the reason, or NULL.
+ *
+ * @return enum json_status
+ *   The status that stands in the error too. It is JSON_OK, or as for vector_from_json(), and also:
+ *   - JSON_BAD_ARGUMENT when the vector has no values.
+ *   - JSON_TOO_SMALL when the array has fewer numbers than the vector, and JSON_TOO_LARGE when it
+ *     has more.
+ */
+enum json_status vector_read_json(const struct json *array, struct vector *vector_out, struct json_error *error);
+
+/**
+ * Fill a matrix of the program from a JSON array of as many rows with as many numbers.
+ *
+ * @param const struct json *array
+ *   The array, which stays as it is, as for vector_from_json().
+ * @param struct matrix *matrix_out
+ *   The matrix. When the answer isn't JSON_OK, its values are as before.
+ * @param struct json_error *error
+ *   Receives the reason, or NULL.
+ *
+ * @return enum json_status
+ *   The status that stands in the error too. It is JSON_OK, or as for vector_from_json(), and also:
+ *   - JSON_BAD_ARGUMENT when the matrix has no values.
+ *   - JSON_WRONG_TYPE when a row is no array.
+ *   - JSON_TOO_SMALL when there are fewer rows than in the matrix, or a row has fewer numbers, and
+ *     JSON_TOO_LARGE when there are more.
+ */
+enum json_status matrix_read_json(const struct json *array, struct matrix *matrix_out, struct json_error *error);
 
 #endif // MATRIXMATH_SERIALIZER_H

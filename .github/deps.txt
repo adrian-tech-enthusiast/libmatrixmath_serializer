@@ -5,5 +5,5 @@ liballocator v4.0.0 public
 libmatrixmath v5.0.0 public
 libstr v6.1.1 public
 libfile v4.0.0 public
-libjson next public
+libjson v6.0.0 public
 libtest v4.0.0 public tests
