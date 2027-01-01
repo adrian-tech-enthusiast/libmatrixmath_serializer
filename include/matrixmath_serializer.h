@@ -15,25 +15,24 @@
 
 /**
  * @file matrixmath_serializer.h
- * @brief Write vectors and matrices as JSON, and read them back with the same bits.
+ * @brief Give vectors and matrices to a JSON tree of libjson, and read them back with the same
+ *   bits.
  *
  * A vector is an array of its numbers, such as [1.5,2]. A matrix is an array of its rows, such as
- * [[1.5,2],[3,4]]. Each of them is a node of libjson: json_encode() writes it as a text, alone or
- * as a part of a larger tree, and json_decode() reads the text.
+ * [[1.5,2],[3,4]]. json_encode() and json_save() write the tree, and json_decode() and json_open()
+ * read it.
  *
- * - **Memory:** all of it comes from liballocator. A text goes back with allocator_free(), a node
- *   with json_destroy(), a vector with vector_destroy() and a matrix with matrix_destroy(); never
- *   with free().
- * - **What is refused:** the readers refuse what isn't a vector or a matrix, and the functions that
- *   write refuse what no reader would take: NULL, an object without values, one that was only set
- *   to 0, and a NaN or an infinity, which JSON doesn't have (RFC 8259, section 6). The answer is
- *   NULL then, as it is without memory. The library prints nothing.
- * - **errno:** it isn't a part of the answer. After a NULL it can say EINVAL where memory was
- *   missing, or nothing at all.
- * - **Numbers:** every finite double comes back with the same bits, also -0. In a text from
- *   elsewhere, a number that is too large for a double is refused. One that is too small becomes
- *   the nearest double, or 0, and one with more digits than a double has becomes the nearest one: a
- *   whole number above 2^53 (9007199254740992) can become its neighbor.
+ * - Why something was refused: each function that reads takes a struct json_error, as those of
+ *   libjson do. The reason names the place in the array, counted from 1, such as "row 2: element 3
+ *   is no finite number". It may be NULL for a program that doesn't need it. Its line and its
+ *   column are always 0, because a tree doesn't know where its nodes stood in the text.
+ * - Numbers: every finite double comes back with the same bits, also -0. JSON has no NaN and no
+ *   infinity (RFC 8259, section 6). A tree takes them, and json_encode() refuses it then with
+ *   JSON_NOT_FINITE. The functions that read refuse them too.
+ * - Texts as numbers: version 1 of the library wrote each number as a string, such as "1.5". A
+ *   string that is one finite number still counts as this number.
+ * - Memory: all of it comes from liballocator. A tree goes back with json_destroy(), a vector with
+ *   vector_destroy() and a matrix with matrix_destroy().
  *
  * @see https://www.rfc-editor.org/rfc/rfc8259
  *   RFC 8259, "The JavaScript Object Notation (JSON) Data Interchange Format", 2017.
@@ -42,73 +41,75 @@
 #ifndef MATRIXMATH_SERIALIZER_H
 #define MATRIXMATH_SERIALIZER_H
 
-#include <json.h>
+#include <json_status_codes.h>
+#include <json_tree.h>
 #include <matrixmath.h>
 
 /**
- * Create the JSON array of a vector.
+ * Create the JSON array of a vector, which is one node of JSON_NUMBERS.
  *
- * As a member of an object, it gets its key there. One look at the status is enough, because
- * json_object_add() refuses a missing node, and frees one that it can't add:
+ * It can stand in the call that adds it. An object or an array remembers that a child was missing,
+ * and json_encode() refuses the whole tree then, so nobody has to ask here:
  *
- *   struct json *weights = vector_to_json(vector);
- *   int status = json_object_add(model, "weights", weights);
+ *   json_object_add(model, "bias", vector_to_json(bias));
  *
  * @param const struct vector *vector
- *   The vector.
+ *   The vector, whose values the array copies.
  *
  * @return struct json*
- *   The array, or NULL. It is the caller's, until an object or another array takes it.
+ *   The array. NULL when the vector has no values, as vector_has_values() says it, or the memory is
+ *   missing. A tree calls both of them missing memory, because it can't tell them apart.
  */
 struct json* vector_to_json(const struct vector *vector);
 
 /**
- * Create a vector from a JSON array of numbers.
+ * Create the JSON array of a matrix: an array with one node of JSON_NUMBERS for each row.
  *
- * A string that is one finite number, such as "1.5", counts as this number: version 1 of the
- * library wrote its files so. st_parse_double() of libstr reads it, which takes some forms that a
- * number of JSON doesn't have: "+1.5", ".5", "1." and "01".
- *
- * The array can be a member of an object. When there is no such member, there is no vector:
- *
- *   const struct json *weights = json_find_node(model, "weights", '\0');
- *   struct vector *vector = vector_from_json(weights);
- *
- * @param const struct json *array
- *   The array. It stays as it is, and stays the caller's.
- *
- * @return struct vector*
- *   The vector. NULL when the node is NULL or no array, when the array is empty or has more than
- *   INT_MAX elements, when an element is no number, or without memory.
- */
-struct vector* vector_from_json(const struct json *array);
-
-/**
- * Create the JSON array of a matrix: an array of its rows, each of them an array of numbers.
- *
- * It becomes a member of an object as the array of vector_to_json() does.
+ * It is added to a tree as the array of vector_to_json() is.
  *
  * @param const struct matrix *matrix
- *   The matrix.
+ *   The matrix, whose values the array copies.
  *
  * @return struct json*
- *   The array, or NULL. It is the caller's, until an object or another array takes it.
+ *   The array. NULL when the matrix has no values, as matrix_has_values() says it, or the memory is
+ *   missing.
  */
 struct json* matrix_to_json(const struct matrix *matrix);
 
 /**
- * Create a matrix from a JSON array of its rows.
- *
- * Its numbers may be strings, as in vector_from_json().
+ * Create a vector from a JSON array of numbers.
  *
  * @param const struct json *array
- *   The array. It stays as it is, and stays the caller's.
+ *   The array, which stays as it is. It can be the answer of json_find(): a member that isn't there
+ *   is refused.
+ * @param struct json_error *error
+ *   Receives the reason, or NULL.
+ *
+ * @return struct vector*
+ *   The vector, or NULL. The status in the error is JSON_OK, or the first one that fits:
+ *   - JSON_BAD_ARGUMENT when there is no array.
+ *   - JSON_WRONG_TYPE when the node is something else, or an element is no number.
+ *   - JSON_TOO_SMALL when the array is empty.
+ *   - JSON_NOT_FINITE for an element that is NaN or infinite. Only a tree that a program built can
+ *     have one.
+ *   - JSON_NO_MEMORY.
+ */
+struct vector* vector_from_json(const struct json *array, struct json_error *error);
+
+/**
+ * Create a matrix from a JSON array of its rows.
+ *
+ * @param const struct json *array
+ *   The array, which stays as it is, as for vector_from_json().
+ * @param struct json_error *error
+ *   Receives the reason, or NULL.
  *
  * @return struct matrix*
- *   The matrix. NULL when the node is NULL or no array, when a row is no array, is empty or has
- *   another length than the first one, when there is no row, when there are more than INT_MAX
- *   numbers, when one of them is no number, or without memory.
+ *   The matrix, or NULL. The status in the error is as for vector_from_json(), and also:
+ *   - JSON_WRONG_TYPE when a row is no array.
+ *   - JSON_TOO_SMALL when a row is empty or shorter than the first one.
+ *   - JSON_TOO_LARGE when a row is longer than the first one.
  */
-struct matrix* matrix_from_json(const struct json *array);
+struct matrix* matrix_from_json(const struct json *array, struct json_error *error);
 
 #endif // MATRIXMATH_SERIALIZER_H

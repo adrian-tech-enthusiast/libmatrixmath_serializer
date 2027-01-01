@@ -19,32 +19,49 @@
  */
 
 #include <stddef.h>
-#include <json.h>
+#include <json_status_codes.h>
+#include <json_tree.h>
+#include <matrixmath.h>
 #include "../include/matrixmath_serializer.h"
 #include "json_numbers.h"
+#include "refusal.h"
 
 /** {@inheritdoc} */
 struct json* vector_to_json(const struct vector *vector) {
-  // libmatrixmath gives no place in a vector without values, as it creates none for the reader.
-  const double *values = vector_get(vector, 0);
-  if (values == NULL) {
+  return vector_has_values(vector) ? json_numbers(vector->items, vector->count) : NULL;
+}
+
+/**
+ * Create a vector from a JSON array.
+ *
+ * @param const struct json *array
+ *   The array, or NULL.
+ * @param struct json_error *reason
+ *   Receives the reason of a refusal.
+ *
+ * @return struct vector*
+ *   The vector, or NULL.
+ */
+static struct vector* read_vector(const struct json *array, struct json_error *reason) {
+  size_t count = serializer_internal_count_elements(array, 0, reason);
+  if (count == 0) {
     return NULL;
   }
-  return serializer_internal_numbers_to_json(values, vector->count);
+  struct vector *vector = vector_create(count);
+  if (vector == NULL) {
+    serializer_internal_refuse_without_memory(reason);
+    return NULL;
+  }
+  if (!serializer_internal_read_numbers(array, 0, vector->items, reason)) {
+    vector_destroy(&vector);
+  }
+  return vector;
 }
 
 /** {@inheritdoc} */
-struct vector* vector_from_json(const struct json *array) {
-  // Something else than an array has 0 elements, and so has an empty one. No vector has 0 elements.
-  int count = serializer_internal_count_elements(array);
-  struct vector *vector = vector_create(count);
-  if (vector == NULL) {
-    return NULL;
-  }
-  double *values = vector_get(vector, 0);
-  if (serializer_internal_numbers_from_json(array, values) != 0) {
-    vector_destroy(vector);
-    return NULL;
-  }
+struct vector* vector_from_json(const struct json *array, struct json_error *error) {
+  struct json_error reason = {.status = JSON_OK};
+  struct vector *vector = read_vector(array, &reason);
+  serializer_internal_give_reason(&reason, error);
   return vector;
 }

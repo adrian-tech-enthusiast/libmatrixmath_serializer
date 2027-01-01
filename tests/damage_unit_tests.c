@@ -18,14 +18,15 @@
  * @brief The tests that change, cut and lengthen a text byte by byte.
  */
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <allocator.h>
-#include <strutils.h>
+#include <matrixmath.h>
+#include <str_copy.h>
 #include <test.h>
-#include "../include/matrixmath_serializer.h"
+#include <test_damaged_texts.h>
 #include "damage_unit_tests.h"
 #include "json_texts.h"
 
@@ -55,9 +56,9 @@ struct damage_test {
   /**
    * How many copies it took so far. The text as it is comes last, and counts too.
    *
-   * @var int taken_count.
+   * @var size_t taken_count.
    */
-  int taken_count;
+  size_t taken_count;
 };
 
 /**
@@ -70,9 +71,9 @@ struct damage_test {
  *   The new text, or NULL.
  */
 static char* rewrite_vector(const char *text) {
-  struct vector *vector = read_vector_text(text);
-  char *new_text = write_vector_text(vector);
-  vector_destroy(vector);
+  struct vector *vector = read_vector_text(text, NULL);
+  char *new_text = write_vector_text(vector, NULL);
+  vector_destroy(&vector);
   return new_text;
 }
 
@@ -86,9 +87,9 @@ static char* rewrite_vector(const char *text) {
  *   The new text, or NULL.
  */
 static char* rewrite_matrix(const char *text) {
-  struct matrix *matrix = read_matrix_text(text);
-  char *new_text = write_matrix_text(matrix);
-  matrix_destroy(matrix);
+  struct matrix *matrix = read_matrix_text(text, NULL);
+  char *new_text = write_matrix_text(matrix, NULL);
+  matrix_destroy(&matrix);
   return new_text;
 }
 
@@ -102,20 +103,20 @@ static char* rewrite_matrix(const char *text) {
  * @param void *context
  *   The struct damage_test.
  *
- * @return int
- *   0 when the copy is refused, or comes back the same; otherwise 1.
+ * @return bool
+ *   True when the copy is refused, or comes back the same; otherwise 1.
  */
-static int read_copy(const char *text, size_t length, void *context) {
+static bool read_copy(const char *text, size_t length, void *context) {
   struct damage_test *test = context;
-  char *copy = st_copy_characters(text, length);
+  char *copy = str_copy_characters(text, length);
   char *first_text = test->rewrite(copy);
   char *second_text = test->rewrite(first_text);
-  int is_same = first_text == NULL || (second_text != NULL && strcmp(first_text, second_text) == 0);
+  bool is_same = first_text == NULL || (second_text != NULL && strcmp(first_text, second_text) == 0);
   test->taken_count += (first_text != NULL);
   allocator_free(second_text);
   allocator_free(first_text);
   allocator_free(copy);
-  return is_same == 0;
+  return is_same;
 }
 
 /**
@@ -129,20 +130,20 @@ static int read_copy(const char *text, size_t length, void *context) {
  * @param rewrite_function rewrite
  *   The function under test.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_copies(const char *name, const char *text, rewrite_function rewrite) {
+static size_t check_copies(const char *name, const char *text, rewrite_function rewrite) {
   struct damage_test test = {.rewrite = rewrite, .taken_count = 0};
   size_t length = strlen(text);
-  int failure_count = unit_test_damaged_texts(name, text, length, read_copy, &test);
-  printf("%s: %d are taken.\n", name, test.taken_count);
-  return failure_count + unit_test_report(name, test.taken_count > 0, "at least the text itself is taken");
+  size_t failure_count = unit_test_damaged_texts(name, text, length, read_copy, &test);
+  printf("%s: %zu are taken.\n", name, test.taken_count);
+  return failure_count + unit_test_report(name, "at least the text itself is taken", test.taken_count > 0);
 }
 
 /** {@inheritdoc} */
-int run_damage_unit_tests(void) {
-  int failure_count = check_copies("damaged copies of a vector", "[\"1.5\",\"-2.5\",\"0.25\",\"1e308\"]", rewrite_vector);
+size_t run_damage_unit_tests(void) {
+  size_t failure_count = check_copies("damaged copies of a vector", "[\"1.5\",\"-2.5\",\"0.25\",\"1e308\"]", rewrite_vector);
   failure_count += check_copies("damaged copies of a matrix", "[[-1.5,0.25,2.5],[-3.5,4.5,1e308]]", rewrite_matrix);
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

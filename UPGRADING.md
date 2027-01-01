@@ -5,14 +5,26 @@ with the newest first.
 
 ## From version 4 to version 5
 
-Four functions are gone, and the compiler finds each call. They were two calls in one, which a
-program writes itself now. The names are as in version 4 here, and each line has a twin for
-matrices, which starts with `matrix_`:
+It needs libmatrixmath 5 and libjson 6. Files of every earlier version still load, with the same
+bits. Each line here has a twin for matrices, which starts with `matrix_`. The compiler finds these
+calls:
 
 | Version 4 | Version 5 |
 |---|---|
-| `vector_serialize(vector)` | `json_encode(array)` with the `array` of `vector_to_json(vector)`, and then `json_destroy(array)` |
-| `vector_unserialize(text)` | `vector_from_json(array)` with the `array` of `json_decode(text)`, and then `json_destroy(array)` |
+| `vector_from_json(array)` | `vector_from_json(array, &error)`, or NULL in place of the error |
+| `vector_serialize(vector)` | `json_encode(array, &error)` with the `array` of `vector_to_json(vector)`, and then `json_destroy(&array)` |
+| `vector_unserialize(text)` | `vector_from_json(array, &error)` with the `array` of `json_decode(text, &error)`, and then `json_destroy(&array)` |
+
+Here the compiler finds nothing, and the answer is another one:
+
+- **A NaN or an infinity:** `vector_to_json()` gave NULL for a vector that has one. Now it gives the
+  array, and `json_encode()` refuses it with `JSON_NOT_FINITE` and the name of the member. So look at
+  the answer of `json_encode()`.
+- **The node of a vector, and that of each row,** is a `JSON_NUMBERS` in place of a `JSON_ARRAY`. It
+  has no child nodes, so a program that walks through them reads `json_node_to_numbers()` instead. A
+  tree that `json_decode()` gives is as before.
+- **The text of a number** is the shortest one that reads back the same: `0.1` and not
+  `0.10000000000000001`. That comes with libjson 6, and the bits are the same.
 
 ## From version 3 to version 4
 
