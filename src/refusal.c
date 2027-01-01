@@ -36,12 +36,13 @@ _Static_assert(sizeof("row 18446744073709551615: ") + TEXT_SIZE <= JSON_REASON_S
 
 /** {@inheritdoc} */
 void serializer_internal_refuse(struct json_error *reason, enum json_status status, size_t row, const char *text) {
-  *reason = (struct json_error){.status = status};
   if (row == 0) {
-    (void)snprintf(reason->reason, sizeof(reason->reason), "%s", text); // It always fits.
+    json_refuse(reason, status, text);
     return;
   }
-  (void)snprintf(reason->reason, sizeof(reason->reason), "row %zu: %s", row, text); // It always fits.
+  char text_with_row[JSON_REASON_SIZE];
+  (void)snprintf(text_with_row, sizeof(text_with_row), "row %zu: %s", row, text); // It always fits.
+  json_refuse(reason, status, text_with_row);
 }
 
 /** {@inheritdoc} */
@@ -54,7 +55,7 @@ void serializer_internal_refuse_count(struct json_error *reason, size_t row, siz
 
 /** {@inheritdoc} */
 void serializer_internal_refuse_without_memory(struct json_error *reason) {
-  serializer_internal_refuse(reason, JSON_NO_MEMORY, 0, "the memory is missing");
+  json_refuse(reason, JSON_NO_MEMORY, "the memory is missing");
 }
 
 /** {@inheritdoc} */
