@@ -18,14 +18,16 @@
  * @brief The unit tests of libmatrixmath_serializer.
  */
 
-#include <stdlib.h>
-#include <allocator_counter.h>
+#include <stddef.h>
+#include <allocator_counter_groups.h>
 #include <test.h>
 #include "allocation_unit_tests.h"
 #include "bits_unit_tests.h"
 #include "damage_unit_tests.h"
 #include "nodes_unit_tests.h"
 #include "objects_unit_tests.h"
+#include "old_files_unit_tests.h"
+#include "reasons_unit_tests.h"
 #include "texts_unit_tests.h"
 
 /**
@@ -35,19 +37,16 @@
  *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
  */
 int main(void) {
-  struct allocator_counter *counter = allocator_counter_of_program();
-  if (allocator_counter_install(counter) != 0) {
-    (void)unit_test_report("the counter", 0, "stands before malloc()"); // The program ends with a failure anyway.
-    return EXIT_FAILURE;
-  }
   static const struct unit_test_group groups[] = {
-    {"texts", run_texts_unit_tests},
-    {"the same texts in Spanish", run_spanish_unit_tests},
-    {"objects that can't be written", run_objects_unit_tests},
-    {"the bits of numbers", run_bits_unit_tests},
-    {"nodes of a larger tree", run_nodes_unit_tests},
-    {"damaged texts", run_damage_unit_tests},
-    {"missing memory", run_allocation_unit_tests},
+    {"texts", run_texts_unit_tests, NULL},
+    {"the same texts in Spanish", run_spanish_unit_tests, NULL},
+    {"texts of earlier versions", run_old_files_unit_tests, NULL},
+    {"objects that can't be written", run_objects_unit_tests, NULL},
+    {"the bits of numbers", run_bits_unit_tests, NULL},
+    {"nodes of a larger tree", run_nodes_unit_tests, NULL},
+    {"the reasons for a refusal", run_reasons_unit_tests, NULL},
+    {"damaged texts", run_damage_unit_tests, NULL},
+    {"missing memory", run_allocation_unit_tests, NULL},
   };
-  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), allocator_counter_blocks_of_context, counter);
+  return allocator_counter_run_groups(groups, sizeof(groups) / sizeof(groups[0]));
 }

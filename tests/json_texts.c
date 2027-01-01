@@ -18,39 +18,48 @@
  * @brief Write a vector or a matrix as a whole JSON text, and read it back, for the tests.
  */
 
-#include <json.h>
+#include <stddef.h>
+#include <json_status_codes.h>
+#include <json_text.h>
+#include <json_tree.h>
 #include <matrixmath.h>
 #include "../include/matrixmath_serializer.h"
 #include "json_texts.h"
 
 /** {@inheritdoc} */
-char* write_vector_text(const struct vector *vector) {
+char* write_vector_text(const struct vector *vector, struct json_error *error) {
   struct json *array = vector_to_json(vector);
-  char *text = json_encode(array);
-  json_destroy(array);
+  char *text = json_encode(array, error);
+  json_destroy(&array);
   return text;
 }
 
 /** {@inheritdoc} */
-struct vector* read_vector_text(const char *text) {
-  struct json *array = json_decode(text);
-  struct vector *vector = vector_from_json(array);
-  json_destroy(array);
+struct vector* read_vector_text(const char *text, struct json_error *error) {
+  struct json *array = json_decode(text, error);
+  if (array == NULL) {
+    return NULL;
+  }
+  struct vector *vector = vector_from_json(array, error);
+  json_destroy(&array);
   return vector;
 }
 
 /** {@inheritdoc} */
-char* write_matrix_text(const struct matrix *matrix) {
+char* write_matrix_text(const struct matrix *matrix, struct json_error *error) {
   struct json *array = matrix_to_json(matrix);
-  char *text = json_encode(array);
-  json_destroy(array);
+  char *text = json_encode(array, error);
+  json_destroy(&array);
   return text;
 }
 
 /** {@inheritdoc} */
-struct matrix* read_matrix_text(const char *text) {
-  struct json *array = json_decode(text);
-  struct matrix *matrix = matrix_from_json(array);
-  json_destroy(array);
+struct matrix* read_matrix_text(const char *text, struct json_error *error) {
+  struct json *array = json_decode(text, error);
+  if (array == NULL) {
+    return NULL;
+  }
+  struct matrix *matrix = matrix_from_json(array, error);
+  json_destroy(&array);
   return matrix;
 }

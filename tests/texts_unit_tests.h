@@ -21,20 +21,22 @@
 #ifndef TEXTS_UNIT_TESTS_H
 #define TEXTS_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Run them in the language that every program starts with.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_texts_unit_tests(void);
+size_t run_texts_unit_tests(void);
 
 /**
  * Run them in Spanish, where a comma is the decimal sign. They need the language es_ES.utf8.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_spanish_unit_tests(void);
+size_t run_spanish_unit_tests(void);
 
 #endif // TEXTS_UNIT_TESTS_H
