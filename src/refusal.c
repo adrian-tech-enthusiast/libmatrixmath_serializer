@@ -19,8 +19,8 @@
  */
 
 #include <stddef.h>
-#include <stdio.h>
 #include <json_status_codes.h>
+#include <str_rule_exceptions.h>
 #include "refusal.h"
 
 /**
@@ -41,14 +41,14 @@ void serializer_internal_refuse(struct json_error *reason, enum json_status stat
     return;
   }
   char text_with_row[JSON_REASON_SIZE];
-  (void)snprintf(text_with_row, sizeof(text_with_row), "row %zu: %s", row, text); // It always fits.
+  str_format_text(text_with_row, sizeof(text_with_row), "row %zu: %s", row, text);
   json_refuse(reason, status, text_with_row);
 }
 
 /** {@inheritdoc} */
 void serializer_internal_refuse_count(struct json_error *reason, size_t row, size_t count, size_t needed_count, const char *items) {
   char text[TEXT_SIZE];
-  (void)snprintf(text, sizeof(text), "the number of %s is %zu, and %zu is needed", items, count, needed_count); // It always fits.
+  str_format_text(text, sizeof(text), "the number of %s is %zu, and %zu is needed", items, count, needed_count);
   enum json_status status = (count < needed_count) ? JSON_TOO_SMALL : JSON_TOO_LARGE;
   serializer_internal_refuse(reason, status, row, text);
 }

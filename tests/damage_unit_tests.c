@@ -104,7 +104,7 @@ static char* rewrite_matrix(const char *text) {
  *   The struct damage_test.
  *
  * @return bool
- *   True when the copy is refused, or comes back the same; otherwise 1.
+ *   True when the copy is refused, or comes back the same; otherwise false.
  */
 static bool read_copy(const char *text, size_t length, void *context) {
   struct damage_test *test = context;
