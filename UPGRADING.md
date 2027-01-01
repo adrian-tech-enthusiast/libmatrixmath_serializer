@@ -15,6 +15,10 @@ calls:
 | `vector_serialize(vector)` | `json_encode(array, &error)` with the `array` of `vector_to_json(vector)`, and then `json_destroy(&array)` |
 | `vector_unserialize(text)` | `vector_from_json(array, &error)` with the `array` of `json_decode(text, &error)`, and then `json_destroy(&array)` |
 
+Two functions are new: `vector_read_json()` and `matrix_read_json()` fill a vector or a matrix that
+your program has already. They stand for `matrix_from_json()`, a comparison of the sizes, a copy and
+`matrix_destroy()`.
+
 Here the compiler finds nothing, and the answer is another one:
 
 - **A NaN or an infinity:** `vector_to_json()` gave NULL for a vector that has one. Now it gives the

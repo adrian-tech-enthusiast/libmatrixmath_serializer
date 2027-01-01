@@ -24,6 +24,7 @@
 #include "allocation_unit_tests.h"
 #include "bits_unit_tests.h"
 #include "damage_unit_tests.h"
+#include "filled_objects_unit_tests.h"
 #include "nodes_unit_tests.h"
 #include "objects_unit_tests.h"
 #include "old_files_unit_tests.h"
@@ -45,6 +46,7 @@ int main(void) {
     {"the bits of numbers", run_bits_unit_tests, NULL},
     {"nodes of a larger tree", run_nodes_unit_tests, NULL},
     {"the reasons for a refusal", run_reasons_unit_tests, NULL},
+    {"objects that are filled", run_filled_objects_unit_tests, NULL},
     {"damaged texts", run_damage_unit_tests, NULL},
     {"missing memory", run_allocation_unit_tests, NULL},
   };
