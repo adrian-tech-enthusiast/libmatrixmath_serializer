@@ -27,6 +27,7 @@
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
 #include "damage_unit_tests.h"
+#include "json_texts.h"
 
 /**
  * Read a text, and write what it says.
@@ -69,8 +70,8 @@ struct damage_test {
  *   The new text, or NULL.
  */
 static char* rewrite_vector(const char *text) {
-  struct vector *vector = vector_unserialize(text);
-  char *new_text = vector_serialize(vector);
+  struct vector *vector = read_vector_text(text);
+  char *new_text = write_vector_text(vector);
   vector_destroy(vector);
   return new_text;
 }
@@ -85,8 +86,8 @@ static char* rewrite_vector(const char *text) {
  *   The new text, or NULL.
  */
 static char* rewrite_matrix(const char *text) {
-  struct matrix *matrix = matrix_unserialize(text);
-  char *new_text = matrix_serialize(matrix);
+  struct matrix *matrix = read_matrix_text(text);
+  char *new_text = write_matrix_text(matrix);
   matrix_destroy(matrix);
   return new_text;
 }

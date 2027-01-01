@@ -18,7 +18,8 @@
  * @brief Write vectors and matrices as JSON, and read them back with the same bits.
  *
  * A vector is an array of its numbers, such as [1.5,2]. A matrix is an array of its rows, such as
- * [[1.5,2],[3,4]]. Each of them can be a whole text, or a node of a larger JSON tree of libjson.
+ * [[1.5,2],[3,4]]. Each of them is a node of libjson: json_encode() writes it as a text, alone or
+ * as a part of a larger tree, and json_decode() reads the text.
  *
  * - **Memory:** all of it comes from liballocator. A text goes back with allocator_free(), a node
  *   with json_destroy(), a vector with vector_destroy() and a matrix with matrix_destroy(); never
@@ -83,31 +84,6 @@ struct json* vector_to_json(const struct vector *vector);
 struct vector* vector_from_json(const struct json *array);
 
 /**
- * Write a vector as a JSON text.
- *
- * @param const struct vector *vector
- *   The vector.
- *
- * @return char*
- *   The text, which the caller frees with allocator_free(), or NULL.
- */
-char* vector_serialize(const struct vector *vector);
-
-/**
- * Create a vector from a JSON text.
- *
- * To learn where a text is wrong, read it with json_decode_with_error(), and give the tree to
- * vector_from_json().
- *
- * @param const char *text
- *   The text, which has this array and nothing else.
- *
- * @return struct vector*
- *   The vector. NULL when the text is NULL or no JSON, or vector_from_json() refuses what it says.
- */
-struct vector* vector_unserialize(const char *text);
-
-/**
  * Create the JSON array of a matrix: an array of its rows, each of them an array of numbers.
  *
  * It becomes a member of an object as the array of vector_to_json() does.
@@ -134,27 +110,5 @@ struct json* matrix_to_json(const struct matrix *matrix);
  *   numbers, when one of them is no number, or without memory.
  */
 struct matrix* matrix_from_json(const struct json *array);
-
-/**
- * Write a matrix as a JSON text.
- *
- * @param const struct matrix *matrix
- *   The matrix.
- *
- * @return char*
- *   The text, which the caller frees with allocator_free(), or NULL.
- */
-char* matrix_serialize(const struct matrix *matrix);
-
-/**
- * Create a matrix from a JSON text.
- *
- * @param const char *text
- *   The text, which has this array and nothing else.
- *
- * @return struct matrix*
- *   The matrix. NULL when the text is NULL or no JSON, or matrix_from_json() refuses what it says.
- */
-struct matrix* matrix_unserialize(const char *text);
 
 #endif // MATRIXMATH_SERIALIZER_H

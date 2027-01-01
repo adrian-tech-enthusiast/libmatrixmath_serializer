@@ -15,7 +15,7 @@
 
 /**
  * @file vector_serializer.c
- * @brief A vector as JSON: an array of its numbers. First as a node, then as a text.
+ * @brief A vector as JSON: an array of its numbers.
  */
 
 #include <stddef.h>
@@ -46,21 +46,5 @@ struct vector* vector_from_json(const struct json *array) {
     vector_destroy(vector);
     return NULL;
   }
-  return vector;
-}
-
-/** {@inheritdoc} */
-char* vector_serialize(const struct vector *vector) {
-  struct json *array = vector_to_json(vector);
-  char *text = json_encode(array);
-  json_destroy(array);
-  return text;
-}
-
-/** {@inheritdoc} */
-struct vector* vector_unserialize(const char *text) {
-  struct json *array = json_decode(text);
-  struct vector *vector = vector_from_json(array);
-  json_destroy(array);
   return vector;
 }

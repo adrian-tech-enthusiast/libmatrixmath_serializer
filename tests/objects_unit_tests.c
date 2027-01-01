@@ -24,6 +24,7 @@
 #include <allocator.h>
 #include <test.h>
 #include "../include/matrixmath_serializer.h"
+#include "json_texts.h"
 #include "objects_unit_tests.h"
 
 /**
@@ -41,8 +42,8 @@ static int check_vector(const struct vector *vector, const char *name) {
   struct json *array = vector_to_json(vector);
   int failure_count = unit_test_report("vector_to_json() refuses", array == NULL, name);
   json_destroy(array);
-  char *text = vector_serialize(vector);
-  failure_count += unit_test_report("vector_serialize() refuses", text == NULL, name);
+  char *text = write_vector_text(vector);
+  failure_count += unit_test_report("json_encode() refuses the array of a vector", text == NULL, name);
   allocator_free(text);
   return failure_count;
 }
@@ -62,8 +63,8 @@ static int check_matrix(const struct matrix *matrix, const char *name) {
   struct json *array = matrix_to_json(matrix);
   int failure_count = unit_test_report("matrix_to_json() refuses", array == NULL, name);
   json_destroy(array);
-  char *text = matrix_serialize(matrix);
-  failure_count += unit_test_report("matrix_serialize() refuses", text == NULL, name);
+  char *text = write_matrix_text(matrix);
+  failure_count += unit_test_report("json_encode() refuses the array of a matrix", text == NULL, name);
   allocator_free(text);
   return failure_count;
 }
