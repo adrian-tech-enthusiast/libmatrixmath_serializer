@@ -21,11 +21,11 @@
 #include <float.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdio.h>
 #include <json_status_codes.h>
 #include <json_tree.h>
 #include <num.h>
 #include <str_number.h>
+#include <str_rule_exceptions.h>
 #include <str_status_codes.h>
 #include "json_numbers.h"
 #include "refusal.h"
@@ -79,7 +79,7 @@ static void refuse_element(struct json_error *reason, enum json_status status, s
     return;
   }
   char text[TEXT_SIZE];
-  (void)snprintf(text, sizeof(text), "element %zu is no finite number", index + 1); // It always fits.
+  str_format_text(text, sizeof(text), "element %zu is no finite number", index + 1);
   serializer_internal_refuse(reason, status, row, text);
 }
 
