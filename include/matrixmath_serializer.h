@@ -36,6 +36,8 @@
  *   string that is one finite number still counts as this number.
  * - Memory: all of it comes from liballocator. A tree goes back with json_destroy(), a vector with
  *   vector_destroy() and a matrix with matrix_destroy().
+ * - Threads: the library keeps nothing between two calls, so several threads can use it at the same
+ *   time, each with a tree and with objects of its own.
  *
  * @see https://www.rfc-editor.org/rfc/rfc8259
  *   RFC 8259, "The JavaScript Object Notation (JSON) Data Interchange Format", 2017.
