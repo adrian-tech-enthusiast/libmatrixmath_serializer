@@ -23,6 +23,8 @@ A C library that writes libmatrixmath's vectors and matrices as JSON
   matrix. A tree that libjson reads from a text takes 72 bytes for each.
 - **No surprises for your program:** the library prints nothing, and its memory comes from
   liballocator, so your program decides about both.
+- **Several threads** can use it at the same time, each with a tree and with objects of its own: the
+  library keeps nothing between two calls.
 
 ## Standards and papers
 
@@ -262,7 +264,7 @@ kind of the refusal, and its `reason` a sentence with the place:
 | `JSON_WRONG_TYPE` | the node or a row is no array, or an element is no number, such as `null` |
 | `JSON_TOO_SMALL`, `JSON_TOO_LARGE` | an array is empty, or a row is shorter or longer than the first one; or the array has another size than the vector or matrix to fill |
 | `JSON_NOT_FINITE` | an element is NaN or infinite, in a tree that your program built |
-| `JSON_NO_MEMORY` | the memory is missing |
+| `JSON_NO_MEMORY` | there is not enough memory |
 
 ## How it is built
 

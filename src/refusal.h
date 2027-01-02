@@ -59,8 +59,8 @@ void serializer_internal_refuse(struct json_error *reason, enum json_status stat
 void serializer_internal_refuse_count(struct json_error *reason, size_t row, size_t count, size_t needed_count, const char *items);
 
 /**
- * Write that the memory is missing, with the words of libjson. So a program reads the same whether
- * json_decode() or a function of this library ran out of it.
+ * Write that there is not enough memory, with the words of libjson. So a program reads the same
+ * whether json_decode() or a function of this library ran out of it.
  *
  * @param struct json_error *reason
  *   The place for the reason.

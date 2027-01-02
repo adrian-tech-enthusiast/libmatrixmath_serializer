@@ -55,7 +55,7 @@ void serializer_internal_refuse_count(struct json_error *reason, size_t row, siz
 
 /** {@inheritdoc} */
 void serializer_internal_refuse_without_memory(struct json_error *reason) {
-  json_refuse(reason, JSON_NO_MEMORY, "the memory is missing");
+  json_refuse(reason, JSON_NO_MEMORY, "there is not enough memory");
 }
 
 /** {@inheritdoc} */
