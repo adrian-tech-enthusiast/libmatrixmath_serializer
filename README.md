@@ -23,6 +23,8 @@ A C library that writes libmatrixmath's vectors and matrices as JSON
   matrix. A tree that libjson reads from a text takes 72 bytes for each.
 - **No surprises for your program:** the library prints nothing, and its memory comes from
   liballocator, so your program decides about both.
+- **Several threads** can use it at the same time, each with a tree and with objects of its own: the
+  library keeps nothing between two calls.
 
 ## Standards and papers
 
@@ -41,19 +43,19 @@ You need a C compiler, such as `gcc` or `clang`. These libraries come first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.2.2](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.2.2) or later | gives the memory, and lets your program replace where it comes from |
-| [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath#installation) | [5.1.1](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v5.1.1) or later | vectors and matrices |
-| [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [6.5.1](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v6.5.1) or later | reads the numbers that are strings |
-| [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [4.3.1](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v4.3.1) or later | reads and writes files for libjson, which needs it |
-| [libjson](https://github.com/adrian-tech-enthusiast/libjson#installation) | [6.4.1](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v6.4.1) or later | reads and writes JSON |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.3.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.3.0) or later | gives the memory, and lets your program replace where it comes from |
+| [libmatrixmath](https://github.com/adrian-tech-enthusiast/libmatrixmath#installation) | [5.1.3](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/tag/v5.1.3) or later | vectors and matrices |
+| [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [6.7.1](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v6.7.1) or later | reads the numbers that are strings |
+| [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [4.4.2](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v4.4.2) or later | reads and writes files for libjson, which needs it |
+| [libjson](https://github.com/adrian-tech-enthusiast/libjson#installation) | [6.5.1](https://github.com/adrian-tech-enthusiast/libjson/releases/tag/v6.5.1) or later | reads and writes JSON |
 
 The build also needs these two, which are only headers. `.github/build.sh` fetches them. A program
 that uses libmatrixmath_serializer doesn't need them:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.0) or later | answers small questions about numbers |
-| [libutf8](https://github.com/adrian-tech-enthusiast/libutf8#installation) | [1.1.0](https://github.com/adrian-tech-enthusiast/libutf8/releases/tag/v1.1.0) or later | looks at characters for libstr and libjson, which need it |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.1) or later | answers small questions about numbers |
+| [libutf8](https://github.com/adrian-tech-enthusiast/libutf8#installation) | [1.1.1](https://github.com/adrian-tech-enthusiast/libutf8/releases/tag/v1.1.1) or later | looks at characters for libstr and libjson, which need it |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -62,12 +64,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases). These
-commands install version 5.0.2:
+commands install version 5.0.3:
 
 1. Download the library and its header:
 
    ```bash
-   VERSION=v5.0.2
+   VERSION=v5.0.3
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath_serializer/releases/download/$VERSION/libmatrixmath_serializer.so.5 -o /usr/local/lib/libmatrixmath_serializer.so.5
    sudo ln -sf libmatrixmath_serializer.so.5 /usr/local/lib/libmatrixmath_serializer.so
    sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath_serializer/$VERSION/include/matrixmath_serializer.h -o /usr/local/include/matrixmath_serializer.h
@@ -117,7 +119,7 @@ int main(void) {
   struct json *read_array = json_decode(text, &error);
   struct vector *copy = vector_from_json(read_array, &error);
   if (copy == NULL) {
-    printf("There is no memory for the text or the copy.\n");
+    fprintf(stderr, "Error: there is no memory for the text or the copy.\n");
   } else {
     bool is_same = copy->items[0] == numbers[0] && copy->items[1] == numbers[1];
     printf("%s\n", text);
@@ -213,6 +215,8 @@ int main(void) {
   int exit_status = (copy == NULL) ? EXIT_FAILURE : EXIT_SUCCESS;
   if (copy != NULL) {
     printf("%s\n", text);
+  } else {
+    fprintf(stderr, "Error: the weights can't be written and read back: %s.\n", error.reason);
   }
   allocator_free(text);
   matrix_destroy(&copy);
@@ -260,7 +264,7 @@ kind of the refusal, and its `reason` a sentence with the place:
 | `JSON_WRONG_TYPE` | the node or a row is no array, or an element is no number, such as `null` |
 | `JSON_TOO_SMALL`, `JSON_TOO_LARGE` | an array is empty, or a row is shorter or longer than the first one; or the array has another size than the vector or matrix to fill |
 | `JSON_NOT_FINITE` | an element is NaN or infinite, in a tree that your program built |
-| `JSON_NO_MEMORY` | the memory is missing |
+| `JSON_NO_MEMORY` | there is not enough memory |
 
 ## How it is built
 

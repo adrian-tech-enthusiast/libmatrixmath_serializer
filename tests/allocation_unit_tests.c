@@ -148,7 +148,7 @@ static enum allocator_job_result give_result(bool is_created, bool is_right) {
  *   ALLOCATOR_JOB_WRONG.
  */
 static enum allocator_job_result give_failure(const struct json_error *error) {
-  bool is_about_memory = error->status == JSON_NO_MEMORY && strcmp(error->reason, "the memory is missing") == 0;
+  bool is_about_memory = error->status == JSON_NO_MEMORY && strcmp(error->reason, "there is not enough memory") == 0;
   return is_about_memory ? ALLOCATOR_JOB_FAILED : ALLOCATOR_JOB_WRONG;
 }
 
