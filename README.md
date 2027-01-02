@@ -117,7 +117,7 @@ int main(void) {
   struct json *read_array = json_decode(text, &error);
   struct vector *copy = vector_from_json(read_array, &error);
   if (copy == NULL) {
-    printf("There is no memory for the text or the copy.\n");
+    fprintf(stderr, "Error: there is no memory for the text or the copy.\n");
   } else {
     bool is_same = copy->items[0] == numbers[0] && copy->items[1] == numbers[1];
     printf("%s\n", text);
@@ -213,6 +213,8 @@ int main(void) {
   int exit_status = (copy == NULL) ? EXIT_FAILURE : EXIT_SUCCESS;
   if (copy != NULL) {
     printf("%s\n", text);
+  } else {
+    fprintf(stderr, "Error: the weights can't be written and read back: %s.\n", error.reason);
   }
   allocator_free(text);
   matrix_destroy(&copy);
